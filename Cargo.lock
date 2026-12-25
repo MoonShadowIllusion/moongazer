@@ -4,7 +4,7 @@ version = 4
 
 [[package]]
 name = "account"
-version = "0.7.1"
+version = "0.8.4"
 dependencies = [
  "serde",
  "serde_json",
@@ -2590,20 +2590,18 @@ dependencies = [
 
 [[package]]
 name = "moongazer"
-version = "0.7.1"
+version = "0.8.4"
 dependencies = [
  "account",
  "anyhow",
  "base64 0.22.1",
  "chrono",
  "flate2",
- "getrandom 0.4.3",
  "libc",
  "log",
  "pktmon",
  "prost",
  "reqwest",
- "rusqlite",
  "rustls",
  "serde",
  "serde_json",
@@ -2626,7 +2624,6 @@ dependencies = [
  "tracing",
  "tracing-appender",
  "tracing-subscriber",
- "url",
  "webview2-com",
  "windows 0.62.2",
  "windows-sys 0.61.2",
@@ -4443,7 +4440,7 @@ checksum = "ff7589a1859b09232522bb9edf076ca7fcf14ded96685d3fa629db73023ffbb7"
 
 [[package]]
 name = "storage"
-version = "0.7.1"
+version = "0.8.4"
 dependencies = [
  "account",
  "anyhow",
@@ -6443,7 +6440,7 @@ dependencies = [
 
 [[package]]
 name = "xtask"
-version = "0.7.1"
+version = "0.8.4"
 dependencies = [
  "anyhow",
  "flate2",

@@ -122,6 +122,23 @@ describe("visibleArtifacts", () => {
     expect(visibleArtifacts(rows, all)).toEqual(rows)
   })
 
+  it("sorts by acquisition, newest first, pieces without a guid last in the rows' order", () => {
+    const rows = [
+      row({ guid: "30064771073" }),
+      row(),
+      row({ guid: "30064771075" }),
+      row({ guid: "18446744073709551000" }),
+      row(),
+    ]
+    expect(visibleArtifacts(rows, { ...all, sort: "acquired" })).toEqual([
+      rows[3],
+      rows[2],
+      rows[0],
+      rows[1],
+      rows[4],
+    ])
+  })
+
   it("applies all filters together and keeps the rows' order", () => {
     const rows = [
       row({ slotKey: "plume", setKey: "FakeA" }),

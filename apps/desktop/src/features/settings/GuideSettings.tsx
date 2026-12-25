@@ -9,7 +9,6 @@ import { GUIDE_SITES } from "@/lib/backend"
 import { GUIDE_SETTINGS, useGuideStore } from "@/stores/guideStore"
 import { Section } from "./parts"
 
-/** Which sites get a guide search button on achievements, quests and anecdotes. */
 export function GuideSettings() {
   const sites = useGuideStore(s => s.sites)
   const t = text.settings

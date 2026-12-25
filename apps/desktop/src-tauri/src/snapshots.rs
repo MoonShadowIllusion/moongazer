@@ -273,8 +273,8 @@ impl Storage {
             .map(Some)
     }
 
-    /// Hold from the start of a wish import, including any asynchronous
-    /// cloud restore, through its final local database write.
+    /// Hold from the start of a wish import through its final local database
+    /// write.
     pub async fn begin_wish_import(&self) -> RwLockReadGuard<'_, ()> {
         self.wish_imports.read().await
     }
@@ -583,21 +583,19 @@ pub fn open_log_dir(app: tauri::AppHandle) -> Result<(), SnapshotError> {
     let dir = tauri::Manager::path(&app)
         .app_log_dir()
         .map_err(|err| SnapshotError::OpenFolder(err.to_string()))?;
-    tauri_plugin_opener::open_path(&dir, None::<&str>)
-        .map_err(|err| SnapshotError::OpenFolder(err.to_string()))
+    crate::shell::open_path(&dir).map_err(|err| SnapshotError::OpenFolder(err.to_string()))
 }
 
 #[tauri::command]
 pub fn open_data_dir(storage: State<'_, Storage>) -> Result<(), SnapshotError> {
-    tauri_plugin_opener::open_path(&storage.dir, None::<&str>)
-        .map_err(|err| SnapshotError::OpenFolder(err.to_string()))
+    crate::shell::open_path(&storage.dir).map_err(|err| SnapshotError::OpenFolder(err.to_string()))
 }
 
 /// The project's page (`repository` in the root Cargo.toml). The web page
 /// passes no address, so this opens nothing else.
 #[tauri::command]
 pub fn open_homepage() -> Result<(), SnapshotError> {
-    tauri_plugin_opener::open_url(env!("CARGO_PKG_REPOSITORY"), None::<&str>)
+    crate::shell::open_url(env!("CARGO_PKG_REPOSITORY"))
         .map_err(|err| SnapshotError::OpenLink(err.to_string()))
 }
 
@@ -606,8 +604,7 @@ const GROUP_CHAT: &str = "https://qm.qq.com/q/knbjLmXja0";
 
 #[tauri::command]
 pub fn open_group_chat() -> Result<(), SnapshotError> {
-    tauri_plugin_opener::open_url(GROUP_CHAT, None::<&str>)
-        .map_err(|err| SnapshotError::OpenLink(err.to_string()))
+    crate::shell::open_url(GROUP_CHAT).map_err(|err| SnapshotError::OpenLink(err.to_string()))
 }
 
 /// The QQ channel's share link; fixed here like the homepage.
@@ -615,8 +612,7 @@ const CHANNEL: &str = "https://pd.qq.com/s/0ed4duqwl5";
 
 #[tauri::command]
 pub fn open_channel() -> Result<(), SnapshotError> {
-    tauri_plugin_opener::open_url(CHANNEL, None::<&str>)
-        .map_err(|err| SnapshotError::OpenLink(err.to_string()))
+    crate::shell::open_url(CHANNEL).map_err(|err| SnapshotError::OpenLink(err.to_string()))
 }
 
 /// The Bilibili page the anecdotes guide is drawn from, credited on the
@@ -625,19 +621,17 @@ const TRAVELERS_TALES: &str = "https://www.bilibili.com/toy/genshin-travelers-ta
 
 #[tauri::command]
 pub fn open_travelers_tales() -> Result<(), SnapshotError> {
-    tauri_plugin_opener::open_url(TRAVELERS_TALES, None::<&str>)
-        .map_err(|err| SnapshotError::OpenLink(err.to_string()))
+    crate::shell::open_url(TRAVELERS_TALES).map_err(|err| SnapshotError::OpenLink(err.to_string()))
 }
 
 #[tauri::command]
 pub fn open_spincrystal_map(marker_id: NonZeroU32) -> Result<(), SnapshotError> {
-    tauri_plugin_opener::open_url(spincrystal_map_url(marker_id), None::<&str>)
+    crate::shell::open_url(spincrystal_map_url(marker_id))
         .map_err(|err| SnapshotError::OpenLink(err.to_string()))
 }
 
 fn spincrystal_map_url(marker_id: NonZeroU32) -> String {
-    // The root site's redirect drops the query string.
-    format!("https://v3.yuanshen.site/?id={marker_id}")
+    format!("https://yuanshen.site/?id={marker_id}")
 }
 
 /// The Lunar Arcana exchange site (BetterGI's); fixed here like the homepage.
@@ -650,8 +644,7 @@ const ARCANA_EXCHANGE: &str = "https://lunar.bettergi.com/";
 pub fn open_arcana_exchange(code: Option<String>, uid: Option<u64>) -> Result<(), SnapshotError> {
     let url = arcana_exchange_url(code.as_deref(), uid)
         .ok_or_else(|| SnapshotError::OpenLink("not a Box code".into()))?;
-    tauri_plugin_opener::open_url(url, None::<&str>)
-        .map_err(|err| SnapshotError::OpenLink(err.to_string()))
+    crate::shell::open_url(url).map_err(|err| SnapshotError::OpenLink(err.to_string()))
 }
 
 /// Only the Box code's own letters go into the address, so the page cannot
@@ -683,8 +676,7 @@ pub enum GuideSite {
 #[tauri::command]
 pub fn open_guide_search(site: GuideSite, keyword: String) -> Result<(), SnapshotError> {
     let url = guide_search_url(site, &keyword)?;
-    tauri_plugin_opener::open_url(url.as_str(), None::<&str>)
-        .map_err(|err| SnapshotError::OpenLink(err.to_string()))
+    crate::shell::open_url(url.as_str()).map_err(|err| SnapshotError::OpenLink(err.to_string()))
 }
 
 fn guide_search_url(site: GuideSite, keyword: &str) -> Result<reqwest::Url, SnapshotError> {
@@ -711,10 +703,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_map_opens_a_positive_marker_id_on_the_v3_site() {
+    fn the_map_opens_only_a_positive_marker_id() {
         assert_eq!(
             spincrystal_map_url(NonZeroU32::new(42).unwrap()),
-            "https://v3.yuanshen.site/?id=42"
+            "https://yuanshen.site/?id=42"
         );
         for invalid in ["0", "-1", "1.5", r#""1&x=2""#] {
             assert!(serde_json::from_str::<NonZeroU32>(invalid).is_err());
@@ -741,7 +733,7 @@ mod tests {
     }
 
     #[test]
-    fn delete_wish_archive_refuses_a_restore_waiting_for_its_rows() {
+    fn delete_wish_archive_refuses_an_import_waiting_for_its_rows() {
         use std::sync::Arc;
         use tokio::sync::oneshot;
 

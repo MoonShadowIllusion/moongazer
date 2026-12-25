@@ -11,7 +11,7 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 use windows_sys::Win32::Foundation::ERROR_NOT_FOUND;
 use windows_sys::Win32::Security::Credentials::{
     CRED_MAX_CREDENTIAL_BLOB_SIZE, CRED_PERSIST_LOCAL_MACHINE, CRED_TYPE_GENERIC, CREDENTIALW,
-    CredDeleteW, CredEnumerateW, CredFree, CredReadW, CredWriteW,
+    CredDeleteW, CredEnumerateW, CredFree, CredWriteW,
 };
 
 /// Held for each call: a removal can come undone when another thread's call
@@ -20,22 +20,6 @@ static ONE_AT_A_TIME: Mutex<()> = Mutex::new(());
 
 fn one_at_a_time() -> MutexGuard<'static, ()> {
     ONE_AT_A_TIME.lock().unwrap_or_else(PoisonError::into_inner)
-}
-
-/// The secret kept under `target`; `None` when there is none.
-pub fn read(target: &str) -> io::Result<Option<Vec<u8>>> {
-    let target = wide(target);
-    let mut raw = std::ptr::null_mut();
-    let _guard = one_at_a_time();
-    // SAFETY: target is NUL-terminated and raw is a valid output pointer.
-    if unsafe { CredReadW(target.as_ptr(), CRED_TYPE_GENERIC, 0, &mut raw) } == 0 {
-        return none_if_missing(None);
-    }
-    // SAFETY: a successful CredReadW supplies the allocation, valid until CredFree.
-    let secret = secret_of(unsafe { &*raw });
-    // SAFETY: releases exactly the successful CredReadW allocation, once.
-    unsafe { CredFree(raw.cast()) };
-    Ok(Some(secret))
 }
 
 /// The target names that start with `prefix`, with their secrets.
@@ -135,17 +119,14 @@ mod tests {
     fn a_secret_is_written_listed_and_removed() {
         let prefix = "io.github.capybara-sea.moongazer.credential-test/";
         let target = format!("{prefix}1");
-        assert!(read(&target).unwrap().is_none());
         assert!(list(prefix).unwrap().is_empty());
         write(&target, b"made up").unwrap();
-        let written = read(&target);
         let listed = list(prefix);
         let too_long = write(&target, &[0; CRED_MAX_CREDENTIAL_BLOB_SIZE as usize + 1]);
         remove(&target).unwrap();
-        assert_eq!(written.unwrap().as_deref(), Some(b"made up".as_slice()));
         assert_eq!(listed.unwrap(), [(target.clone(), b"made up".to_vec())]);
         assert!(too_long.is_err());
-        assert!(read(&target).unwrap().is_none());
+        assert!(list(prefix).unwrap().is_empty());
         remove(&target).unwrap();
     }
 }

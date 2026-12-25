@@ -17,7 +17,6 @@ import { useSnapshotStore } from "@/stores/snapshotStore"
 import { AccountCard } from "./AccountCard"
 import { AnecdoteCard } from "./AnecdoteCard"
 import { ChallengeCard } from "./ChallengeCard"
-import { ChallengeHistory } from "./ChallengeHistory"
 import { CollectionGrid } from "./CollectionGrid"
 import { ConfirmImport } from "./ConfirmImport"
 import { CountTiles } from "./CountTiles"
@@ -112,7 +111,6 @@ function Header({ snapshot, list }: { snapshot?: Snapshot; list?: Snapshot[] }) 
       }
       slot={
         <>
-          <ChallengeHistory uid={snapshot?.uid ?? null} />
           <SnapshotPicker />
           <ImportButton menu={<ExportMenu snapshot={snapshot} />} />
         </>

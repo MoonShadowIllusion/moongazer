@@ -3,8 +3,16 @@
 
 import { describe, expect, it } from "vitest"
 import { type PieceScorer, pieceScorer } from "./artifactMark"
-import { chanceAbove, expectedScore, pieceValue, upgradesLeft, wearers } from "./artifactValue"
-import { builds } from "./gameData"
+import {
+  chanceAbove,
+  expectedScore,
+  expLeft,
+  levelled,
+  pieceValue,
+  upgradesLeft,
+  wearers,
+} from "./artifactValue"
+import { builds } from "./gameBuilds"
 import type { Artifact, Character, Substat } from "./good"
 
 const rolls: Record<string, Record<string, readonly number[]>> = builds.substatRolls
@@ -69,6 +77,59 @@ describe("upgradesLeft", () => {
     expect(upgradesLeft({ rarity: 5, level: 4 })).toBe(4)
     expect(upgradesLeft({ rarity: 5, level: 20 })).toBe(0)
     expect(upgradesLeft({ rarity: 4, level: 0 })).toBe(4)
+  })
+})
+
+describe("expLeft", () => {
+  it("adds up the levels to the highest", () => {
+    const [first = 0] = builds.artifactExp[5]
+    expect(expLeft({ rarity: 5, level: 0 }) - expLeft({ rarity: 5, level: 1 })).toBe(first)
+    expect(expLeft({ rarity: 5, level: 20 })).toBe(0)
+    expect(expLeft({ rarity: 4, level: 16 })).toBe(0)
+  })
+})
+
+describe("levelled", () => {
+  /** Evenly spread numbers, the same each run. */
+  function numbers() {
+    let state = 0
+    return () => {
+      state = (state + 0.6180339887498949) % 1
+      return state
+    }
+  }
+
+  it("is the piece itself at the highest level", () => {
+    const done = piece(20, FOUR)
+    expect(levelled(done, numbers())).toBe(done)
+  })
+
+  it("gives a piece at the highest level with four substats, none twice", () => {
+    const random = numbers()
+    const three = piece(0, FOUR.slice(0, 3), { rolls: "011121" })
+    for (let i = 0; i < 50; i++) {
+      const { level, substats, rolls } = levelled(three, random)
+      expect(level).toBe(20)
+      expect(rolls).toBeUndefined()
+      expect(new Set(substats.map(({ key }) => key)).size).toBe(4)
+      expect(substats.some(({ key }) => key === "hp")).toBe(false)
+    }
+    expect(three.substats).toEqual(FOUR.slice(0, 3))
+  })
+
+  it("ends above a score as often as chanceAbove has it", () => {
+    const scorer = scorerOf("HuTao")
+    const three = piece(4, FOUR.slice(0, 3))
+    const { score } = pieceValue(scorer, three)
+    // A linear generator, since the evenly spread numbers follow a pattern from one to the next.
+    let state = 1
+    const random = () => {
+      state = (state * 48271) % 2147483647
+      return state / 2147483647
+    }
+    let above = 0
+    for (let i = 0; i < 20000; i++) if (scorer.score(levelled(three, random)) > score) above += 1
+    expect(above / 20000).toBeCloseTo(chanceAbove(scorer, three, score), 1)
   })
 })
 

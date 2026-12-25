@@ -159,7 +159,10 @@ fn capture(compatible: bool, narrow: bool, etw: bool, npcap: bool, stop: &Atomic
             return;
         }
     };
-    if send(up, &Report::Started).is_err() {
+    let started = Report::Started {
+        without_pktmon: false,
+    };
+    if send(up, &started).is_err() {
         return;
     }
     while !stop.load(Ordering::Relaxed) {

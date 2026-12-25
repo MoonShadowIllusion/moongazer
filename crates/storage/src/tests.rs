@@ -791,15 +791,24 @@ fn deleting_an_account_takes_its_snapshots_batches_and_settings_only() {
         db.add_ugc_wishes(uid, &[test_ugc_wish(5)]).unwrap();
     }
 
-    let seasons = [serde_json::json!({"season": 2})];
-    for uid in [1, 2] {
-        let records = [ChallengeSeasons {
-            uid,
-            kind: "abyss",
-            seasons: &seasons,
-        }];
-        db.import_selection("Hutao", 1, &[], &records, &[]).unwrap();
+    for uid in [1_u64, 2] {
+        db.conn
+            .execute(
+                "INSERT INTO challenge_seasons (uid, kind, season, source, updated_at, data)
+                 VALUES (?1, 'abyss', 2, 'test', 1, '{}')",
+                [uid],
+            )
+            .unwrap();
     }
+    let seasons = |db: &Db, uid: u64| {
+        db.conn
+            .query_row(
+                "SELECT COUNT(*) FROM challenge_seasons WHERE uid = ?1",
+                [uid],
+                |row| row.get::<_, i64>(0),
+            )
+            .unwrap()
+    };
     let ids = |db: &Db, uid: Option<u64>| {
         db.list()
             .unwrap()
@@ -831,8 +840,8 @@ fn deleting_an_account_takes_its_snapshots_batches_and_settings_only() {
     assert_eq!(db.wish_count(2).unwrap(), 1);
     assert!(db.ugc_wishes(1).unwrap().is_empty());
     assert_eq!(db.ugc_wishes(2).unwrap().len(), 1);
-    assert!(db.challenge_history(1, "abyss").unwrap().is_empty());
-    assert_eq!(db.challenge_history(2, "abyss").unwrap().len(), 1);
+    assert_eq!(seasons(&db, 1), 0);
+    assert_eq!(seasons(&db, 2), 1);
 
     // One without a UID goes with the account the list shows it under.
     let none = ids(&db, None);
@@ -898,7 +907,7 @@ fn a_v10_database_upgrades_empty_or_with_wishes_and_no_live_ones() {
         drop(conn);
         let db = Db::open(&path).unwrap();
         assert_eq!(db.wish_count(1).unwrap(), usize::from(rows));
-        assert!(db.radiance_wishes(1).unwrap().is_empty());
+        assert!(db.radiance_marks(1).unwrap().is_empty());
         assert!(db.live_wishes(1).unwrap().is_empty());
     }
 }

@@ -23,10 +23,12 @@ import {
   type DomainDay,
   isExp,
   type Line,
+  levelOfCap,
   type Stage,
   TALENTS,
   tierOf,
   waitsToLevel,
+  withinCaps,
 } from "@/domain/planner"
 import type { ResinEstimate } from "@/domain/resinEstimate"
 import { text } from "@/i18n"
@@ -45,13 +47,20 @@ export function stageLabel(stage: Stage, caps: readonly number[]) {
   return `${stage.level}${waitsToLevel(stage, caps) ? "★" : ""}`
 }
 
+/** The level goal as a card shows it: a character past the last cap, at 95 or 100, shows its own. */
+export function shownStage({ goal, from, caps }: Pick<Card, "goal" | "from" | "caps">) {
+  const past = compareStages(from.stage, withinCaps(from.stage, caps)) > 0
+  return past ? from.stage : isWeaponGoal(goal) ? goal.to : goal.to.stage
+}
+
 /** The whole of a card's level goal, with the caps and the ascensions left, for hover. */
-export function stageTip({ goal, from: { stage }, caps }: Card) {
-  const to = isWeaponGoal(goal) ? goal.to : goal.to.stage
+export function stageTip(card: Card) {
+  const { from, caps } = card
+  const to = shownStage(card)
   return t.stageTitle(
-    `${stage.level}/${caps[stage.phase] ?? ""}`,
-    `${to.level}/${caps[to.phase] ?? ""}`,
-    Math.max(0, to.phase - stage.phase),
+    levelOfCap(from.stage, caps),
+    levelOfCap(to, caps),
+    Math.max(0, to.phase - from.stage.phase),
   )
 }
 
@@ -110,7 +119,7 @@ type Props = {
 export function GoalCard(props: Props) {
   const { card, resin, flash, totals, day, drag, selection, slideRef, onEdit, onReplace } = props
   const { goal, from, caps, lines, stageKeys, off } = card
-  const toStage = isWeaponGoal(goal) ? goal.to : goal.to.stage
+  const toStage = shownStage(card)
   const halvedBy = moraNote(card)
   const sorted = lines.toSorted(byKind)
   const rest = sorted.filter(l => l.key !== "Mora")

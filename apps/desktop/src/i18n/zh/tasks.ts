@@ -51,8 +51,8 @@ export const tasks = {
     notice: "游戏公告中列出、快照中未读取到的活动（如网页活动、地脉移涌），需手动勾选。",
   },
   detail: {
-    count: (done: number, total: number) => `${done}/${total}`,
-    fate: (name: string, bought: number, limit: number) => `${name} ${bought}/${limit}`,
+    count: (done: number, total: number) => `${done}\u00a0/\u00a0${total}`,
+    fate: (name: string, bought: number, limit: number) => `${name} ${bought}\u00a0/\u00a0${limit}`,
     arRewards: (n: number) => (n > 0 ? `可领取 ${n} 个` : "暂无可领取"),
     separator: " · ",
   },
@@ -105,7 +105,7 @@ export const tasks = {
 export const resinPlan = {
   title: "体力规划",
   /** The header's note: the resin there is. */
-  original: (value: number, cap: number) => `原粹树脂 ${value}/${cap}`,
+  original: (value: number, cap: number) => `原粹树脂 ${value}\u00a0/\u00a0${cap}`,
   originalNotRead: "原粹树脂 未读取到",
   item: (name: string, count: number) => `${name} ${count}`,
   training: {

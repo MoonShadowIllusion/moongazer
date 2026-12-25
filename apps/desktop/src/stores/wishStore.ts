@@ -20,6 +20,7 @@ import {
   getWaitingWishes,
   getWishes,
   getWishUids,
+  markRadiance,
   refileWishes,
   type WishImport,
   type WishProgress,
@@ -77,6 +78,8 @@ type WishState = {
   refreshWaiting: () => Promise<void>
   /** Moves the records some exports wrote as 301 to the second character banner, saved too; how many. */
   refile: () => Promise<number>
+  /** Sets the user's word on the shown account's record `id`: won by Capturing Radiance or not; null takes it back. */
+  markRadiance: (id: string, radiant: boolean | null) => Promise<boolean>
   loadAutoRead: () => Promise<void>
   setAutoRead: (on: boolean) => Promise<void>
   setHideEmpty: (on: boolean) => void
@@ -226,7 +229,7 @@ export const useWishStore = create<WishState>((set, get) => ({
       }
     } catch (error) {
       if (request === uidRequest) {
-        const message = text.withReason(text.hutao.uidsFailed, toBackendError(error).message)
+        const message = text.withReason(text.wishes.uidsFailed, toBackendError(error).message)
         set({ notice: { kind: "error", message } })
       }
     }
@@ -249,6 +252,14 @@ export const useWishStore = create<WishState>((set, get) => ({
       set({ records: get().records.map(r => (ids.has(r.id) ? { ...r, gachaType: 400 } : r)) })
     }
     return moved
+  },
+  async markRadiance(id, radiant) {
+    const { uid } = get()
+    if (uid === null) return false
+    const took = await markRadiance(uid, id, radiant)
+    // Read again rather than patched: a load already under way would bring the old mark back.
+    if (get().uid === uid) await get().load(uid, true)
+    return took
   },
   async loadAutoRead() {
     try {

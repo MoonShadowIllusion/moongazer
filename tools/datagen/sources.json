@@ -1,8 +1,8 @@
 {
   "snapMetadata": {
-    "repo": "SnapHutaoRemasteringProject/Snap.Metadata",
+    "repo": "wangdage12/Snap.Metadata",
     "branch": "main",
-    "commit": "2aec6530c1ea4975df06b0034af1f674aaa6d5c7"
+    "commit": "7062fb2ea82b035645d1d5342ec34ccd76ce300d"
   },
   "genshinOptimizer": {
     "repo": "frzyc/genshin-optimizer",
@@ -18,11 +18,10 @@
   "miaoPlugin": {
     "repo": "yoimiya-kokomi/miao-plugin",
     "branch": "master",
-    "commit": "202a4d694e192b175f7a48d719ccdd6dc0a4793a"
+    "commit": "e7fa3fef6d102775e63d7824dfdaf0fef70ebe91"
   },
-  "ggArtifact": {
-    "repo": "Anyrainel/GenshinTools",
-    "branch": "main",
-    "commit": "e2741b799c589b73887a2884c3f757dc1783fe90"
+  "gearPresets": {
+    "version": "bf5da421171db0dbc08da70a44e1fedf5ea36a01e7f19a533db8e07b4b5391a7",
+    "updatedAt": "2026-12-24T14:39:37Z"
   }
 }

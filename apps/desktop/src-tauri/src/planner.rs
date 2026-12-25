@@ -12,7 +12,9 @@ use tauri_plugin_dialog::{DialogExt, FileDialogBuilder};
 
 use crate::snapshots::{SnapshotError, Storage};
 
-pub(crate) use storage::planner_key as key;
+pub(crate) fn key(uid: u64) -> String {
+    format!("planner:{uid}")
+}
 
 /// The account's planner; `None` before its first save.
 #[tauri::command]

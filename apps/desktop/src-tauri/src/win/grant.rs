@@ -1,15 +1,14 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-//! Windows calls for starting the sync helper or the game without the
-//! elevation prompt (`capture::grant`): this process's token, folders from the machine's own
-//! registry (never from environment variables, which the user can change),
-//! and which exe a process runs.
+//! Windows calls for running the app elevated without the elevation prompt
+//! (`capture::grant`) and for starting the game elevated: this process's
+//! token, folders from the machine's own registry (never from environment
+//! variables, which the user can change), and holding a file.
 
-use std::ffi::OsString;
 use std::fs::{File, OpenOptions};
 use std::io;
-use std::os::windows::ffi::{OsStrExt, OsStringExt};
+use std::os::windows::ffi::OsStrExt;
 use std::os::windows::fs::OpenOptionsExt;
 use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
 use std::path::{Path, PathBuf};
@@ -25,18 +24,15 @@ use windows_sys::Win32::Security::{
     ACL, DACL_SECURITY_INFORMATION, GetSecurityDescriptorDacl, GetSecurityDescriptorOwner,
     GetSidIdentifierAuthority, GetSidSubAuthority, GetSidSubAuthorityCount, GetTokenInformation,
     OWNER_SECURITY_INFORMATION, PROTECTED_DACL_SECURITY_INFORMATION, PSECURITY_DESCRIPTOR, PSID,
-    TOKEN_ELEVATION_TYPE, TOKEN_INFORMATION_CLASS, TOKEN_QUERY, TOKEN_USER, TokenElevationType,
-    TokenElevationTypeLimited, TokenSessionId, TokenUser,
+    TOKEN_ELEVATION, TOKEN_ELEVATION_TYPE, TOKEN_INFORMATION_CLASS, TOKEN_QUERY, TOKEN_USER,
+    TokenElevation, TokenElevationType, TokenElevationTypeLimited, TokenUser,
 };
 use windows_sys::Win32::Storage::FileSystem::{
     DELETE, FILE_DELETE_CHILD, FILE_FLAG_BACKUP_SEMANTICS, FILE_SHARE_READ,
     GetFinalPathNameByHandleW, WRITE_DAC, WRITE_OWNER,
 };
 use windows_sys::Win32::System::Registry::{HKEY_LOCAL_MACHINE, RRF_RT_REG_SZ, RegGetValueW};
-use windows_sys::Win32::System::Threading::{
-    GetCurrentProcess, OpenProcess, OpenProcessToken, PROCESS_NAME_WIN32,
-    PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SYNCHRONIZE, QueryFullProcessImageNameW,
-};
+use windows_sys::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
 
 use super::wide;
 
@@ -79,9 +75,12 @@ pub fn limited_admin() -> bool {
         .is_ok_and(|kind| kind == TokenElevationTypeLimited)
 }
 
-/// The Windows session this process runs in.
-pub fn session_id() -> io::Result<u32> {
-    token_value::<u32>(TokenSessionId)
+/// Whether this process runs with an administrator's full token: after a
+/// yes to the elevation prompt, from a task with the highest privileges, or
+/// as an administrator Windows does not split the token of (UAC off).
+pub fn elevated() -> bool {
+    token_value::<TOKEN_ELEVATION>(TokenElevation)
+        .is_ok_and(|elevation| elevation.TokenIsElevated != 0)
 }
 
 /// The user's SID as text, the same for the limited and the elevated token.
@@ -311,44 +310,6 @@ pub fn hold(file: &Path) -> io::Result<(File, PathBuf)> {
     Ok((held, PathBuf::from(path)))
 }
 
-/// Opens process `pid` to wait for it and read its exit code, and tells
-/// which exe it runs. Works on an elevated process too.
-pub fn open_process(pid: u32) -> io::Result<(OwnedHandle, PathBuf)> {
-    // SAFETY: plain arguments; a null result is checked.
-    let handle = unsafe {
-        OpenProcess(
-            PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_SYNCHRONIZE,
-            0,
-            pid,
-        )
-    };
-    if handle.is_null() {
-        return Err(io::Error::last_os_error());
-    }
-    // SAFETY: the call above opened the handle for this caller.
-    let process = unsafe { OwnedHandle::from_raw_handle(handle) };
-    let mut buffer = vec![0u16; 32 * 1024];
-    let mut length = u32::try_from(buffer.len()).unwrap_or(u32::MAX);
-    // SAFETY: the handle is open with the access the call needs, and the
-    // buffer holds `length` UTF-16 units.
-    let ok = unsafe {
-        QueryFullProcessImageNameW(
-            process.as_raw_handle(),
-            PROCESS_NAME_WIN32,
-            buffer.as_mut_ptr(),
-            &raw mut length,
-        )
-    };
-    if ok == 0 {
-        return Err(io::Error::last_os_error());
-    }
-    let length = usize::try_from(length).unwrap_or(0).min(buffer.len());
-    Ok((
-        process,
-        PathBuf::from(OsString::from_wide(&buffer[..length])),
-    ))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -443,12 +404,5 @@ mod tests {
         let sid = user_sid().unwrap();
         assert!(sid.starts_with("S-1-5-"));
         assert!(sid[4..].split('-').all(|part| part.parse::<u64>().is_ok()));
-    }
-
-    #[test]
-    fn a_process_tells_which_exe_it_runs() {
-        let (_, image) = open_process(std::process::id()).unwrap();
-        let this = std::env::current_exe().unwrap();
-        assert!(image.as_os_str().eq_ignore_ascii_case(this.as_os_str()));
     }
 }

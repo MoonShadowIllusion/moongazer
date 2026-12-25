@@ -45,7 +45,9 @@ function Equipped({ weapon }: { weapon: Weapon }) {
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <div className="flex min-w-0 items-center gap-2">
-          <span className="truncate font-semibold text-[16px]">{data.name}</span>
+          <Tip whenCut content={data.name} className="truncate font-semibold text-[16px]">
+            {data.name}
+          </Tip>
           {data.rarity !== undefined && <RarityChip rarity={data.rarity} />}
         </div>
         <span className="tabular text-[12px] text-muted">

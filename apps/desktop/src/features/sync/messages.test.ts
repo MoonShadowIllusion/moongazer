@@ -61,6 +61,14 @@ describe("statusMessages", () => {
     expect(messages(null, { ...off, problem: { kind: "declined" } })).toEqual([])
   })
 
+  it("suggests Npcap when that problem starts", () => {
+    const useNpcap = { ...waitingLogin, problem: { kind: "useNpcap" } } as const
+    expect(messages(waitingLogin, useNpcap)).toMatchObject([
+      { kind: "danger", title: m.syncUseNpcap, body: text.sync.notes.useNpcap },
+    ])
+    expect(messages(useNpcap, useNpcap)).toEqual([])
+  })
+
   it("reports a login it could not read and asks for an update, once per app version or list left out", () => {
     const pack = { ...waitingLogin, problem: { kind: "packOutdated" } } as const
     const first = messages(waitingLogin, pack)

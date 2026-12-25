@@ -61,8 +61,8 @@ export const tasks: Text["tasks"] = {
       "An event the game's notices list that the snapshot does not show, such as a web event; tick it by hand.",
   },
   detail: {
-    count: (done: number, total: number) => `${done}/${total}`,
-    fate: (name: string, bought: number, limit: number) => `${name} ${bought}/${limit}`,
+    count: (done: number, total: number) => `${done}\u00a0/\u00a0${total}`,
+    fate: (name: string, bought: number, limit: number) => `${name} ${bought}\u00a0/\u00a0${limit}`,
     arRewards: (n: number) => (n > 0 ? `${n} to claim` : "None to claim"),
     separator: " · ",
   },
@@ -115,7 +115,7 @@ export const tasks: Text["tasks"] = {
 export const resinPlan: Text["resinPlan"] = {
   title: "Resin plan",
   /** The header's note: the resin there is. */
-  original: (value: number, cap: number) => `Original Resin ${value}/${cap}`,
+  original: (value: number, cap: number) => `Original Resin ${value}\u00a0/\u00a0${cap}`,
   originalNotRead: "Original Resin: not read",
   item: (name: string, count: number) => `${name} ×${count}`,
   training: {

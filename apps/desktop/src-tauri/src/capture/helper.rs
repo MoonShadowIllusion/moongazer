@@ -2,16 +2,16 @@
 // Copyright (c) 2026 Capybara_sea
 
 //! The capture mode (the "sync helper" in the UI): this same exe, started
-//! by the app with [`ARG`] and a pipe name, elevated unless Npcap captures
-//! without (see `service`). It captures game frames
+//! by the app with [`ARG`] and a pipe name, with the app's rights, which
+//! must be an administrator's unless Npcap captures without (see `service`).
+//! It captures game frames
 //! and passes them up the pipe. It decodes nothing, reads no keys or capture
 //! pack, opens no window and never reaches the app's own setup (logging,
 //! Tauri, the database): `main` branches here first.
 //!
 //! It takes no paths and no free-form commands, only [`Command`]s; a closed
-//! pipe stops it like [`Command::Bye`]. The scheduled task of `grant` starts
-//! it too, and the same elevated start can first authorize that task; the
-//! grant's removal is one more elevated job here.
+//! pipe stops it like [`Command::Bye`]. Removing the app's grants (see
+//! `grant`) is one more elevated job here.
 
 use std::collections::BTreeMap;
 use std::fs::{File, OpenOptions};
@@ -33,7 +33,7 @@ use windows_sys::Win32::Storage::FileSystem::SECURITY_IDENTIFICATION;
 use super::backend::{
     self, CapturedFrame, DUPLICATES_DROPPED, MERGED_DATAGRAMS_SEEN, PORT_RANGE, WIFI_FRAMES_SEEN,
 };
-use super::grant::{self, AUTHORIZE_ARG, Job, REVOKE_ARG, TASK_ARG};
+use super::grant::{self, REVOKE_ARG};
 use super::ipc::{Command, PROTOCOL, Report};
 use crate::win;
 
@@ -43,8 +43,9 @@ pub const ARG: &str = "--capture";
 pub const PIPE_PREFIX: &str = r"\\.\pipe\moongazer-capture-";
 /// Exists while a capture mode runs. The installer looks for it
 /// (installer-hooks.nsh): it cannot replace the exe under a running capture
-/// mode, nor end that elevated process.
-const RUNNING_MUTEX: &str = r"Local\io.github.capybara-sea.moongazer.capture";
+/// mode, nor end that elevated process. Named after the app's identifier, so
+/// a build with another one does not hold up this one's installer.
+const RUNNING_MUTEX: &str = concat!(r"Local\", env!("MOONGAZER_IDENTIFIER"), ".capture");
 
 /// How long a capture waits for a frame before looking at its stop flag.
 const POLL: Duration = Duration::from_millis(250);
@@ -54,14 +55,13 @@ pub const EXIT_ARGUMENTS: i32 = 2;
 pub const EXIT_PIPE: i32 = 3;
 pub const EXIT_FAILED: i32 = 4;
 
-/// Runs the capture mode or the grant's removal when the command line asks
+/// Runs the capture mode or the grants' removal when the command line asks
 /// for it, returning the exit code; `None` for a normal start. The capture
-/// mode takes `<pipe name> [--authorize <identifier>]`, or, started by the
-/// task, `--capture-task <identifier>`.
+/// mode takes `<pipe name>`.
 pub fn run_if_asked() -> Option<i32> {
     let mut args = std::env::args_os().skip(1);
     let mode = args.next()?;
-    if mode != ARG && mode != TASK_ARG && mode != REVOKE_ARG {
+    if mode != ARG && mode != REVOKE_ARG {
         return None;
     }
     // Before anything loads a DLL by name (see the function).
@@ -73,15 +73,8 @@ pub fn run_if_asked() -> Option<i32> {
         return Some(EXIT_ARGUMENTS);
     };
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    let (name, authorize) = match (mode.to_str(), args.as_slice()) {
-        (Some(ARG), [name]) => ((*name).to_owned(), None),
-        (Some(ARG), [name, AUTHORIZE_ARG, identifier]) => ((*name).to_owned(), Some(*identifier)),
-        (Some(TASK_ARG), [identifier]) if grant::valid_identifier(identifier) => {
-            let Ok(session) = win::grant::session_id() else {
-                return Some(EXIT_PIPE);
-            };
-            (grant::task_pipe(identifier, session), None)
-        }
+    let name = match (mode.to_str(), args.as_slice()) {
+        (Some(ARG), [name]) => *name,
         (Some(REVOKE_ARG), [identifier, job @ ..])
             if grant::valid_identifier(identifier) && job.len() <= 1 =>
         {
@@ -93,11 +86,10 @@ pub fn run_if_asked() -> Option<i32> {
         }
         _ => return Some(EXIT_ARGUMENTS),
     };
-    let valid = mode != ARG || valid_pipe_name(&name);
-    if !valid || authorize.is_some_and(|identifier| !grant::valid_identifier(identifier)) {
+    if !valid_pipe_name(name) {
         return Some(EXIT_ARGUMENTS);
     }
-    Some(match run(&name, authorize) {
+    Some(match run(name) {
         Ok(()) => 0,
         Err(Failure::Pipe) => EXIT_PIPE,
         Err(Failure::Other(err)) => {
@@ -141,7 +133,7 @@ fn open_pipe(name: &str, write: bool) -> io::Result<File> {
         .open(name)
 }
 
-fn run(name: &str, authorize: Option<&str>) -> Result<(), Failure> {
+fn run(name: &str) -> Result<(), Failure> {
     let _running = win::capture::named_mutex(RUNNING_MUTEX);
     let up = open_pipe(&format!("{name}-up"), true).map_err(|_| Failure::Pipe)?;
     let mut down = open_pipe(&format!("{name}-down"), false).map_err(|_| Failure::Pipe)?;
@@ -151,16 +143,6 @@ fn run(name: &str, authorize: Option<&str>) -> Result<(), Failure> {
         .context("saying hello")
         .map_err(Failure::Other)?;
     tracing::info!("capture mode ready");
-    // Capturing goes on either way: a failed grant is asked for at the next start.
-    if let Some(identifier) = authorize {
-        match grant::authorize(identifier, Job::Sync, None) {
-            Ok(()) => tracing::info!("sync helper authorized"),
-            Err(err) => {
-                tracing::warn!(error = %format!("{err:#}"), "authorizing failed");
-                let _ = send(&up, &Report::NotAuthorized);
-            }
-        }
-    }
 
     let mut capture: Option<Capture> = None;
     let result = loop {
@@ -245,16 +227,24 @@ fn capture(way: Way, stop: &AtomicBool, up: &Up) {
     WIFI_FRAMES_SEEN.store(false, Ordering::Relaxed);
     DUPLICATES_DROPPED.store(0, Ordering::Relaxed);
     let mut missed_told = MISSED_WRITES.load(Ordering::Relaxed);
-    let mut backend = match backend::create_capture(compatible, narrow, etw, npcap) {
-        Ok(backend) => backend,
+    let created = backend::create_capture(compatible, narrow, etw, npcap);
+    let (mut backend, without_pktmon) = match created {
+        Ok(created) => created,
         Err(err) => {
             tracing::warn!(compatible, etw, npcap, "capture did not start");
             let _ = send(up, &Report::Failed(err.to_string()));
             return;
         }
     };
-    tracing::info!(compatible, narrow, etw, npcap, "capture started");
-    if send(up, &Report::Started).is_err() {
+    tracing::info!(
+        compatible,
+        narrow,
+        etw,
+        npcap,
+        without_pktmon,
+        "capture started"
+    );
+    if send(up, &Report::Started { without_pktmon }).is_err() {
         return;
     }
     let mut frames: u64 = 0;

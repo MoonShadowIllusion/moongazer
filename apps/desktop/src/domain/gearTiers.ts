@@ -7,9 +7,9 @@
  * column for each element.
  */
 
+import { elementOf } from "./builds"
 import { ELEMENTS, type Element } from "./elements"
 import { TIER_COUNT } from "./gear"
-import { characterData } from "./names"
 
 type Tiers = readonly (readonly string[])[]
 
@@ -18,7 +18,7 @@ export const COLUMNS: readonly (Element | null)[] = [...ELEMENTS, null]
 
 /** The column a character stands in. */
 export function columnOf(characterKey: string): Element | null {
-  return characterData(characterKey).element ?? null
+  return elementOf(characterKey) ?? null
 }
 
 /** The tier a character is ranked in, from 0; -1 for one that is not ranked. */

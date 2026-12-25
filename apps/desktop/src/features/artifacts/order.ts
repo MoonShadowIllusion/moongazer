@@ -8,6 +8,7 @@ import {
   SLOTS,
   type SlotKey,
 } from "@/domain/good"
+import { byGuidDown } from "@/domain/ingame"
 import { lookup } from "@/domain/names"
 import { lang } from "@/i18n"
 import type { ArtifactSort } from "@/stores/artifactListStore"
@@ -64,9 +65,19 @@ type Options = {
   sort: ArtifactSort
 }
 
+/** Newest first: the game's guids count up. Pieces without one, from other tools, come last. */
+function byAcquired(a: ArtifactRow, b: ArtifactRow) {
+  const [x, y] = [a.artifact.guid, b.artifact.guid].map(guid =>
+    guid !== undefined && /^\d+$/.test(guid) ? guid : undefined,
+  )
+  if (x === undefined || y === undefined)
+    return (x === undefined ? 1 : 0) - (y === undefined ? 1 : 0)
+  return byGuidDown(x, y)
+}
+
 /**
  * The rows that pass the filters, in their order or, by substats, those with the most activated
- * substats first, ties in their order.
+ * substats first, or by acquisition, newest first; ties in their order.
  */
 export function visibleArtifacts(
   rows: readonly ArtifactRow[],
@@ -78,7 +89,8 @@ export function visibleArtifacts(
       (set === null || artifact.setKey === set) &&
       passesEquipFilter(artifact.location, equip),
   )
-  return sort === "substats"
-    ? kept.sort((a, b) => b.artifact.substats.length - a.artifact.substats.length)
-    : kept
+  if (sort === "substats") {
+    return kept.sort((a, b) => b.artifact.substats.length - a.artifact.substats.length)
+  }
+  return sort === "acquired" ? kept.sort(byAcquired) : kept
 }

@@ -11,7 +11,7 @@ permission notice they share.
 
 Every build contains data generated from:
 
-- [Snap.Metadata](https://github.com/SnapHutaoRemasteringProject/Snap.Metadata):
+- [Snap.Metadata](https://github.com/wangdage12/Snap.Metadata):
   Copyright (c) 2022 DGP Studio
 
 Every build also contains code from these, some of it
@@ -29,8 +29,10 @@ Capture's crates:
   Cheng
 - [pktmon](https://github.com/emmachase/pktmon): Copyright (c) 2025 emmachase
 - [miao-plugin](https://github.com/yoimiya-kokomi/miao-plugin): Copyright (c) 2023
-  Yoimiya; the artifact score is adapted from its code, with its stat weights and
-  base stats generated into the program's data
+  Yoimiya; the artifact score and the damage calculation are adapted from its
+  code, its stat weights and base stats are generated into the program's data, and
+  its rules for each character, weapon and artifact set (the `calc.js` files) are
+  built into the program
 
 ## Font
 
@@ -43,13 +45,15 @@ and the license text are in `xtask/licenses/Sarasa-Gothic.txt`.
 
 ## Data
 
-No licence here covers the following; none of it is in this repository:
+No licence here covers the following; only the default artifact builds are in
+this repository:
 
 - the game data compiled into every build, and `game_data.gz`, are generated
   from the tables of
   [DimbreathBot/AnimeGameData](https://github.com/DimbreathBot/AnimeGameData),
   which has no licence and asks for credit;
-- the default artifact builds are generated from the build presets of
+- the default artifact builds (`tools/datagen/gearPresets.json`) are based on
+  the build presets of
   [GGArtifact](https://github.com/Anyrainel/GenshinTools), which has no licence;
 - every build ships the game client's keys (`gi.json`,
   and two RSA keys in `teyvatme-protocol`), which Teyvat.me Capture took from

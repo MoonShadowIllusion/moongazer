@@ -70,7 +70,7 @@ export function FishingPage() {
           view && [
             `${t.done} ${formatNumber(view.done)} / ${formatNumber(view.rows.length)}`,
             <Tip key="ready" content={t.readyLine} tabIndex={0}>
-              {t.ready} {formatNumber(view.ready)} {t.items}
+              {t.readyCount(view.ready)}
             </Tip>,
           ]
         }

@@ -57,7 +57,7 @@ export const questPage = {
     string,
     string
   >,
-  progress: (done: number, total: number) => `${n(done)}/${n(total)}`,
+  progress: (done: number, total: number) => `${n(done)}\u00a0/\u00a0${n(total)}`,
   endings: (claimed: number, total: number) => `邀约结局 ${n(claimed)} / ${n(total)}`,
   notRead: "此快照未读取到任务。",
   kindLabel: "任务类型",
@@ -219,9 +219,8 @@ export const furnishingCodexPage = {
 export const fishingPage = {
   title: "钓鱼兑换",
   done: "已兑换",
-  ready: "可兑换",
+  readyCount: (count: number) => `可兑换 ${n(count)} 件`,
   readyLine: "每件物品分别计算，未扣除其他物品所需的鱼",
-  items: "件",
   notRead: "此快照未读取到钓鱼兑换。",
   someNotRead: (count: number) =>
     `此快照未读取到其中 ${n(count)} 件物品的兑换情况，不计入还需要的鱼。`,
@@ -307,7 +306,7 @@ export const cookingPage = {
     notHad: "未获得",
     notOwned: "未拥有角色",
   },
-  level: (level: number, most: number) => `${level}/${most}`,
+  level: (level: number, most: number) => `${level}\u00a0/\u00a0${most}`,
   ingredients: "烹饪材料",
   ingredient: (name: string, count: number) => `${name} ×${count}`,
   autoCook: (most: number) => `熟练度达到 ${most} 后可自动烹饪`,
@@ -478,7 +477,8 @@ export const anecdotePage = {
   daily: "✦ 每天 1",
   dailyDone: (days: number) => `累计 ${days} 天`,
   pairTotal: (name: string, total: number) => `与「${name}」合计 ${total}`,
-  repeatDays: (days: number, done: number) => `分 ${days} 天 · ${Math.min(done, days)}/${days}`,
+  repeatDays: (days: number, done: number) =>
+    `分 ${days} 天 · ${Math.min(done, days)}\u00a0/\u00a0${days}`,
   needsLauma: "需要菈乌玛",
   absent: "未拥有菈乌玛时此条不会出现，不计入总数",
   hiddenLine: "隐藏逸闻：有概率出现，无法许愿，每天最多 1 条",

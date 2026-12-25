@@ -325,6 +325,30 @@ describe("parseAccount on a Leyline export", () => {
     expect(collections?.hangoutEndings).toBeUndefined()
     expect(collections?.recipes).toBeUndefined()
   })
+
+  it("reads the parties set up in the game by slot, and the one in use", () => {
+    const { parties, currentParty } = leyline({
+      gi_wardrobe: {
+        teams: {
+          10: { name: "", characters: ["HuTao", "Traveler"] },
+          2: { name: " Melt ", characters: ["Ganyu", 7, "Bennett"] },
+          3: "broken",
+          x: { name: "No slot", characters: [] },
+        },
+        currentTeam: 2,
+      },
+    })
+    expect(parties).toEqual([
+      { slot: 2, name: "Melt", characters: ["Ganyu", "Bennett"] },
+      { slot: 10, name: "", characters: ["HuTao", "Traveler"] },
+    ])
+    expect(currentParty).toBe(2)
+  })
+
+  it("has no parties where the export has none", () => {
+    expect(leyline({}).parties).toBeUndefined()
+    expect(leyline({ gi_wardrobe: { teams: [] } }).parties).toBeUndefined()
+  })
 })
 
 describe("parseAccount on other input", () => {

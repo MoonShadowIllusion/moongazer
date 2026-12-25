@@ -1,0 +1,40 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Capybara_sea
+
+name: 功能建议 / Feature request
+description: 建议新功能或改进现有功能 / Suggest a new feature or an improvement
+labels: ["enhancement", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        提交前请先搜索已有的 issue。每个 issue 只写一项建议。功能出错请使用“问题反馈”，配装相关请使用“配装反馈”。可使用中文或英文。
+
+        **请勿粘贴 UID、账号导出文件或祈愿记录链接。截图中如有 UID 和昵称，请先遮住。**
+
+        Search the existing issues first. Write one request in each issue. For something that does not work, use "Bug report"; for the optimizer, use "Optimizer feedback". Write in Chinese or English.
+
+        **Do not paste your UID, account export files or wish history links. Cover the UID and nickname in screenshots.**
+  - type: textarea
+    id: problem
+    attributes:
+      label: 使用场景 / Use case
+      description: |
+        想完成什么，目前哪里不便。涉及现有功能时，写明所在页面。
+        What you want to do, and what is inconvenient now. For an existing feature, name the page.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 期望效果 / Expected result
+      description: 希望怎样操作、看到什么。/ How you would like it to work and what you expect to see.
+    validations:
+      required: true
+  - type: textarea
+    id: references
+    attributes:
+      label: 参考与补充（选填）/ References (optional)
+      description: |
+        可附参考的工具或网站、界面草图或截图，并说明参考哪一部分。截图中如有 UID 和昵称，请先遮住。
+        Add reference tools or sites, sketches or screenshots, and say which part to use. Cover the UID and nickname in screenshots.

@@ -16,7 +16,7 @@ use teyvatme_core::decode::KeyReport;
 use teyvatme_core::delta::{self, Keyed};
 use teyvatme_core::wish::hub::WishEvent;
 
-use super::decoder::{Decoder, Exported};
+use super::decoder::{Decoder, Exported, GameEvent};
 use super::now_ms;
 use super::settle::Settle;
 
@@ -75,6 +75,8 @@ pub enum Output {
     Wish(Vec<WishEvent>, Option<u32>),
     /// Wishes made, with the login's UID when known.
     LiveWishes(Vec<LiveWish>, Option<u32>),
+    /// Gear changes the game confirmed.
+    Game(Vec<GameEvent>),
 }
 
 /// Shared with the supervisor: when commands under the session key last
@@ -183,6 +185,9 @@ pub fn run(
                         std::mem::take(&mut fed.live),
                         decoder.uid(),
                     ));
+                }
+                if !fed.game.is_empty() {
+                    out(Output::Game(std::mem::take(&mut fed.game)));
                 }
                 if fed.one_way {
                     out(Output::OneWay);

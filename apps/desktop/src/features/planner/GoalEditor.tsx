@@ -15,6 +15,7 @@ import {
   type Talent,
   talentCap,
   talentPhase,
+  withinCaps,
 } from "@/domain/planner"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
@@ -155,7 +156,7 @@ function StagePicker({ card, update }: PartProps) {
                 key={`${stage.level}/${stage.phase}`}
                 label={stageLabel(stage, caps)}
                 selected={compareStages(stage, picked) === 0}
-                disabled={compareStages(stage, from.stage) < 0}
+                disabled={compareStages(stage, withinCaps(from.stage, caps)) < 0}
                 onPick={() => pick(stage)}
               />
             ))}

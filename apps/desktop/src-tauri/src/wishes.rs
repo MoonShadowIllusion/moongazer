@@ -14,7 +14,7 @@ use base64::prelude::BASE64_STANDARD;
 use serde::Serialize;
 use serde_json::{Value, json};
 pub use storage::wish_read_at_key as read_at_key;
-use storage::{UgcWish, Wish};
+use storage::{RadianceMark, UgcWish, Wish};
 use tauri::{AppHandle, Manager, State};
 use tauri_plugin_dialog::DialogExt;
 
@@ -149,8 +149,9 @@ fn stored_wishes(storage: &Storage, uid: u64) -> Result<Vec<Wish>, SnapshotError
 /// Miliastra Wonderland's, oldest first, each `[id, op_gacha_type, item_id,
 /// time, rank, item_name]` (rank 0 when not known); the wishes seen made that
 /// have no record yet, oldest first, each `[gacha_type, item_id, time, place,
-/// radiance]`; the ids of the records whose wish had Capturing Radiance; and
-/// when the history was last read from the game (Unix ms).
+/// radiance]`; the ids of the records whose wish the game said had Capturing
+/// Radiance, of those the user said had it, and of those the user said had
+/// not; and when the history was last read from the game (Unix ms).
 #[tauri::command]
 pub async fn wish_records(storage: State<'_, Storage>, uid: u64) -> Result<String, SnapshotError> {
     let wishes = stored_wishes(&storage, uid)?;
@@ -177,17 +178,25 @@ pub async fn wish_records(storage: State<'_, Storage>, uid: u64) -> Result<Strin
         })
         .collect();
     let (live, radiance) =
-        storage.with_db(|db| Ok((db.live_wishes(uid)?, db.radiance_wishes(uid)?)))?;
+        storage.with_db(|db| Ok((db.live_wishes(uid)?, db.radiance_marks(uid)?)))?;
     let live: Vec<Value> = live
         .iter()
         .map(|w| json!([w.gacha_type, w.item_id, w.time, w.place, w.radiance]))
         .collect();
-    let radiance: Vec<String> = radiance.iter().map(u64::to_string).collect();
+    let ids = |of: RadianceMark| -> Vec<String> {
+        radiance
+            .iter()
+            .filter(|(_, mark)| *mark == of)
+            .map(|(id, _)| id.to_string())
+            .collect()
+    };
     Ok(json!({
         "records": rows,
         "ugc": ugc,
         "live": live,
-        "radiance": radiance,
+        "radiance": ids(RadianceMark::Game),
+        "marked": ids(RadianceMark::Marked),
+        "unmarked": ids(RadianceMark::Unmarked),
         "readAt": read_at
     })
     .to_string())
@@ -201,6 +210,22 @@ pub async fn waiting_wishes(
     since: i64,
 ) -> Result<Vec<(u64, usize, i64)>, SnapshotError> {
     storage.with_db(|db| db.waiting_wishes(since))
+}
+
+/// Sets the user's word on the account's record `id` (as text): won by
+/// Capturing Radiance, not, or none (null: the counter decides). A record the
+/// game marked stays. Whether the record took it.
+#[tauri::command]
+pub async fn mark_radiance(
+    storage: State<'_, Storage>,
+    uid: u64,
+    id: String,
+    radiant: Option<bool>,
+) -> Result<bool, SnapshotError> {
+    let Ok(id) = id.parse() else {
+        return Ok(false);
+    };
+    storage.with_db(|db| db.set_radiance_mark(uid, id, radiant))
 }
 
 /// Moves the account's wishes `ids` (as text) from the character event's
@@ -255,8 +280,7 @@ pub async fn wish_link(
 
 #[tauri::command]
 pub fn open_uigf() -> Result<(), SnapshotError> {
-    tauri_plugin_opener::open_url(UIGF_PAGE, None::<&str>)
-        .map_err(|err| SnapshotError::OpenLink(err.to_string()))
+    crate::shell::open_url(UIGF_PAGE).map_err(|err| SnapshotError::OpenLink(err.to_string()))
 }
 
 /// A UIGF file the user picked: its text, to import, and its accounts, to ask which.
@@ -447,7 +471,7 @@ fn write_file(path: &Path, bytes: &[u8]) -> Result<(), WishFileError> {
 /// Shows a file in its folder.
 #[tauri::command]
 pub fn reveal_file(path: String) -> Result<(), SnapshotError> {
-    tauri_plugin_opener::reveal_item_in_dir(path)
+    crate::shell::reveal(std::path::Path::new(&path))
         .map_err(|err| SnapshotError::OpenFolder(err.to_string()))
 }
 

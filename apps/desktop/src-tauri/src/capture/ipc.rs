@@ -12,7 +12,7 @@ use std::io::{self, ErrorKind, Read, Write};
 
 /// Bumped whenever a message changes, so an app and a capture mode from
 /// different builds refuse each other instead of misreading.
-pub const PROTOCOL: u32 = 5;
+pub const PROTOCOL: u32 = 6;
 
 /// A merged datagram is at most a 64 KiB IP packet, in an Ethernet frame.
 const MAX_MESSAGE: usize = 128 * 1024;
@@ -42,7 +42,11 @@ pub enum Report {
     Hello {
         protocol: u32,
     },
-    Started,
+    /// Capturing; `without_pktmon` with raw sockets, only because pktmon did
+    /// not start.
+    Started {
+        without_pktmon: bool,
+    },
     Frame(Vec<u8>),
     /// The capture could not start or stopped on an error. Never holds
     /// addresses or adapter names.
@@ -57,8 +61,6 @@ pub enum Report {
     Wifi,
     /// One formatted log line.
     Log(String),
-    /// The app's grant (see `grant`) was asked for and could not be set up.
-    NotAuthorized,
 }
 
 impl Command {
@@ -105,14 +107,13 @@ impl Report {
     pub fn write(&self, out: &mut impl Write) -> io::Result<()> {
         match self {
             Self::Hello { protocol } => write_message(out, 0, &protocol.to_le_bytes()),
-            Self::Started => write_message(out, 1, &[]),
+            Self::Started { without_pktmon } => write_message(out, 1, &[u8::from(*without_pktmon)]),
             Self::Frame(frame) => write_message(out, 2, frame),
             Self::Failed(reason) => write_message(out, 3, reason.as_bytes()),
             Self::Merged => write_message(out, 4, &[]),
             Self::Log(line) => write_message(out, 5, line.as_bytes()),
             Self::Missed(count) => write_message(out, 6, &count.to_le_bytes()),
             Self::Wifi => write_message(out, 7, &[]),
-            Self::NotAuthorized => write_message(out, 8, &[]),
         }
     }
 
@@ -129,7 +130,9 @@ impl Report {
                         .map_err(|_| invalid("a hello of the wrong size"))?,
                 ),
             },
-            1 if body.is_empty() => Self::Started,
+            1 if body.len() == 1 => Self::Started {
+                without_pktmon: body[0] != 0,
+            },
             2 => Self::Frame(body),
             3 => Self::Failed(text(body)),
             4 if body.is_empty() => Self::Merged,
@@ -139,7 +142,6 @@ impl Report {
                     .map_err(|_| invalid("a missed count of the wrong size"))?,
             )),
             7 if body.is_empty() => Self::Wifi,
-            8 if body.is_empty() => Self::NotAuthorized,
             _ => return Err(invalid("unknown report")),
         }))
     }
@@ -224,7 +226,12 @@ mod tests {
     fn every_report_reads_back_as_written() {
         let reports = [
             Report::Hello { protocol: PROTOCOL },
-            Report::Started,
+            Report::Started {
+                without_pktmon: true,
+            },
+            Report::Started {
+                without_pktmon: false,
+            },
             Report::Frame(vec![1, 2, 3]),
             Report::Frame(vec![7; 70_000]),
             Report::Failed("no interface accepted".to_owned()),
@@ -232,7 +239,6 @@ mod tests {
             Report::Log("INFO capture started".to_owned()),
             Report::Missed(4285),
             Report::Wifi,
-            Report::NotAuthorized,
         ];
         let mut pipe = Vec::new();
         for report in &reports {

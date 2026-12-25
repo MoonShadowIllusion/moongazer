@@ -7,11 +7,11 @@ members = ["apps/desktop/src-tauri", "crates/account", "crates/storage", "xtask"
 exclude = [".temp"]
 
 [workspace.package]
-version = "0.7.1"
+version = "0.8.4"
 edition = "2024"
 rust-version = "1.100"
 license = "MIT"
-repository = "https://github.com/Capybara-sea/moongazer"
+repository = "https://github.com/Moongazer-Project/Moongazer"
 publish = false
 
 [workspace.dependencies]

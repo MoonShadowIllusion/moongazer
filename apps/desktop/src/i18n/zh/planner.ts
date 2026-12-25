@@ -215,15 +215,20 @@ export const planner = {
     shortDays: (days: number) => `${n(days)} 天`,
     runs: (runs: number) => `~${n(runs)} 次`,
     cardNote: "未减去当前体力和浓缩树脂",
+    /** `**…**` marks bold and `[warn]…[/]` warning yellow (components/MarkedText). */
     how: {
       drops: (worldLevel?: number) =>
         worldLevel === undefined
-          ? "按平均掉落估算，实际会有浮动。未读取到世界等级，按 9 级计算。"
+          ? "[warn]未读取到世界等级[/]，按 9 级的平均掉落估算，实际会有浮动。"
           : `按世界等级 ${worldLevel} 的平均掉落估算，实际会有浮动。`,
-      days: "天数按每天恢复 180 体力计算，已减去当前体力和浓缩树脂；同一周本每周仅计一次。未考虑秘境开放日和双倍活动。",
-      excluded:
-        "未计入：区域特产、怪物掉落、武器经验、元素宝石（随世界 Boss 掉落）、智识之冕和未知材料。",
-      cards: "次数取整、周本减半和附带的摩拉均按卡片分别计算，各卡片之和与总数可能略有出入。",
+      days: "天数按每天 180 体力计算，已减去当前体力和浓缩树脂；每个周本每周计一次。",
+      weekly: (drops: number) => [
+        `周本每次平均掉落 ${n(drops)} 个，分属 3 种素材，所缺的素材每次仅约 **[warn]${n(drops)} ÷ 3 ≈ ${n(Math.round((drops / 3) * 10) / 10)} 个[/]**，因此周数较多。`,
+        `开启**“转换周本素材”**后，3 种可互相转换，每次按 ${n(drops)} 个计算。`,
+      ],
+      excluded: "【未计入】区域特产、怪物掉落、武器经验、元素宝石、智识之冕和未知材料。",
+      ignored: "【未考虑】秘境开放日、双倍活动。",
+      cards: "各卡片单独估算，相加后可能与总数略有出入。",
       skipped: (names: string) => `已在规划设置中关闭：${names}。`,
       items: (names: string, days: string) => `${names} 未计入，约抵 ${days} 天。`,
     },

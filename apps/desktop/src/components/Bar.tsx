@@ -8,6 +8,7 @@ const TONES = {
   gold: "bg-(--gold-fg)",
   muted: "bg-muted",
   ok: "bg-(--ok)",
+  warn: "bg-(--warn)",
 } as const
 
 type Props = {

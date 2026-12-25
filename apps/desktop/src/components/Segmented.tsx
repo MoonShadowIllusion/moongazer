@@ -14,6 +14,8 @@ type Props<T extends string> = {
   /** `from` is the picked button's bounding box. */
   onPick: (value: T, from: DOMRect) => void
   disabled?: boolean
+  /** Its outer height: 36, or "s" for 28, for a form in a card. */
+  size?: "md" | "s"
   className?: string
 } & (
   | { mode?: "radio" }
@@ -34,7 +36,7 @@ export function tabIds(idBase: string, value: string) {
  * picked one. A setting's choice by default, or tabs.
  */
 export function Segmented<T extends string>(props: Props<T>) {
-  const { label, value, options, onPick, disabled, className } = props
+  const { label, value, options, onPick, disabled, size, className } = props
   const picked = options.findIndex(option => option.value === value)
   const { group, box } = useSelectionBox<HTMLDivElement>(
     picked,
@@ -74,7 +76,8 @@ export function Segmented<T extends string>(props: Props<T>) {
             onKeyDown={arrowPick}
             onClick={e => onPick(option.value, e.currentTarget.getBoundingClientRect())}
             className={cn(
-              "relative h-8 cursor-pointer rounded-[6px] px-3 text-[13px] transition-colors duration-200 ease-[ease] disabled:cursor-default focus-visible:outline-2 focus-visible:outline-(--focus) focus-visible:-outline-offset-2 motion-reduce:transition-none",
+              "relative cursor-pointer rounded-[6px] transition-colors duration-200 ease-[ease] disabled:cursor-default focus-visible:outline-2 focus-visible:outline-(--focus) focus-visible:-outline-offset-2 motion-reduce:transition-none",
+              size === "s" ? "h-6 px-2.5 text-[12px]" : "h-8 px-3 text-[13px]",
               on ? "font-semibold text-foreground" : "text-muted enabled:hover:text-foreground",
             )}
           >

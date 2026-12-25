@@ -50,7 +50,7 @@ function drawTotals(pen: SharePen, card: PoolCardModel, x: number, y: number, wi
     bold: true,
     baseline: "alphabetic",
   })
-  pen.words(t.row.pulls, x + pen.measure(total, 44, true) + 6, base, {
+  pen.words(t.row.pulls(card.total), x + pen.measure(total, 44, true) + 6, base, {
     size: 14,
     color: "var(--muted)",
     baseline: "alphabetic",
@@ -115,7 +115,7 @@ function drawFacts(pen: SharePen, card: PoolCardModel, x: number, y: number, wid
       bold: true,
       baseline: "alphabetic",
     })
-    pen.words(t.row.pulls, at + 14 + pen.measure(stat.value, 15, true), y + 57, {
+    pen.words(t.row.pulls(stat.value), at + 14 + pen.measure(stat.value, 15, true), y + 57, {
       size: 11,
       color: "var(--muted)",
       baseline: "alphabetic",

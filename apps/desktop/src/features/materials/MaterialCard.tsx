@@ -5,6 +5,7 @@ import { Delta } from "@/components/Delta"
 import { GameIcon } from "@/components/GameIcon"
 import { CARD_CLICK } from "@/components/Panel"
 import { iconTone } from "@/components/RarityChip"
+import { Tip } from "@/components/Tip"
 import type { Bucket } from "@/domain/trend"
 import { cn } from "@/lib/cn"
 import { formatNumber, signedDelta } from "@/lib/format"
@@ -69,7 +70,7 @@ export function CardBody({ row, trend, note, pinRoom = false }: BodyProps) {
   const { name, icon, rarity, count, change } = row
   return (
     <>
-      <span className="flex h-11 w-full min-w-0 items-center gap-3">
+      <span className="flex min-h-11 w-full min-w-0 items-center gap-3">
         {/* Hidden: the name next to it says the same. */}
         <span aria-hidden className="contents">
           <GameIcon
@@ -80,7 +81,13 @@ export function CardBody({ row, trend, note, pinRoom = false }: BodyProps) {
         </span>
         <span className="flex min-w-0 flex-1 flex-col">
           {/* Only the name's line reaches down to the pin. */}
-          <span className={cn("truncate text-[13px] leading-snug", pinRoom && "pr-6")}>{name}</span>
+          {pinRoom ? (
+            <Tip whenCut content={name} className="mr-6 truncate text-[13px] leading-snug">
+              {name}
+            </Tip>
+          ) : (
+            <span className="text-[13px] leading-snug">{name}</span>
+          )}
           <span className="tabular flex items-baseline gap-x-2 overflow-hidden whitespace-nowrap">
             <span className="font-semibold text-[16px]">{formatNumber(count)}</span>
             {change !== undefined && change !== 0 && (

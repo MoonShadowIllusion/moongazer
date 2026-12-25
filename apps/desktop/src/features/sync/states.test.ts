@@ -107,6 +107,8 @@ describe("cardView", () => {
     expect(cardView(relogin, 0, null, NOW).lines).toEqual(t.card.relogin)
     const outdated = { ...waitingLogin, problem: { kind: "packOutdated" } } as const
     expect(cardView(outdated, 0, null, NOW).lines).toEqual(t.card.outdated)
+    const useNpcap = { ...waitingLogin, problem: { kind: "useNpcap" } } as const
+    expect(cardView(useNpcap, 0, null, NOW).lines).toEqual(t.card.useNpcap)
   })
 })
 
@@ -180,6 +182,12 @@ describe("the panel", () => {
     const outdated = { ...waitingLogin, problem: { kind: "packOutdated" } } as const
     expect(summaryText(outdated)).toBe(t.summary.gameRunning)
     expect(problemNote(outdated)).toBe(t.notes.packOutdated)
+  })
+
+  it("suggests Npcap without promising sync on entering Teyvat", () => {
+    const useNpcap = { ...waitingLogin, problem: { kind: "useNpcap" } } as const
+    expect(summaryText(useNpcap)).toBe(t.summary.gameRunning)
+    expect(problemNote(useNpcap)).toBe(t.notes.useNpcap)
   })
 
   it("asks to go back to the title screen once, in the note when there is one", () => {

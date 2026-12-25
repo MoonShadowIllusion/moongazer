@@ -2,7 +2,7 @@
 
 [简体中文](README.md) · **English**
 
-<a href="https://github.com/Capybara-sea/moongazer/releases/latest">
+<a href="https://github.com/Moongazer-Project/Moongazer/releases/latest">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/en/banner-dark.webp">
   <source media="(prefers-color-scheme: light)" srcset="assets/screenshots/en/banner-light.webp">
@@ -10,7 +10,7 @@
 </picture>
 </a>
 
-<a href="https://github.com/Capybara-sea/moongazer/releases/latest">
+<a href="https://github.com/Moongazer-Project/Moongazer/releases/latest">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/en/download-dark.webp">
   <source media="(prefers-color-scheme: light)" srcset="assets/screenshots/en/download-light.webp">
@@ -81,25 +81,26 @@ In mainland China, you can also download from the [China mirror (CNB)](https://c
 ## Before you start
 
 - Requires 64-bit Windows 10 or 11, with the PC version of Genshin Impact running on the same computer. Mobile, cloud and console versions cannot be synced. Auto sync has so far been tested only with the Chinese (mainland) PC client.
-- No HoYoLAB, miHoYo or other login is required. Account data is stored only on this computer; Moongazer goes online only to check for updates, to download game icons, to read the official in-game notices (the current events on Home) and, once "read wish history automatically" is on, to read the wish history.
+- No HoYoLAB, miHoYo or other login is required. Account data stays on this computer. Moongazer goes online to check for updates, download game icons, read the official in-game notices, get Radiant Spincrystal map locations, character guide links and default Optimizer builds from Moongazer's server (no account data is sent) and, once "read wish history automatically" is on, read the wish history.
 - When auto sync records a change, it also keeps the game messages that caused it, to help track
   down problems; they are deleted after 30 days.
-- Launching the game from Moongazer makes Windows ask each time, because the game itself requires administrator rights. **Settings › Game launch** has "Ask for administrator permission only once" (off by default): after one yes, Moongazer puts a second copy of itself into Program Files and adds two scheduled tasks that run with the highest privileges (one each for the China and the global client); the copy checks the path and the publisher's digital signature, then starts the game. After Moongazer updates or the game's path changes, it asks once more. While this is on, other programs running as this account can also launch the game without asking. Only the game's executable is checked, not the other files in its folder: if a program changes those, such as a DLL, what it put there can run as administrator without asking. The signature check goes by the certificates this account trusts, and the game starts with this account's environment variables, so the check only keeps a wrong file from starting by mistake; it does not stop malware already on the PC. Turning this off deletes the tasks, the copy and the paths kept with it.
-- Auto sync requires administrator rights (reading through Npcap usually does not). Windows asks for confirmation the first time it starts; after that, Moongazer copies itself into Program Files and adds a scheduled task that runs the sync helper with the highest privileges, so later starts no longer ask (after Moongazer updates, it asks once more). Once allowed, other programs running as this account can also start the sync helper without asking; turning off "Ask for administrator permission only once" under Auto sync in Settings deletes the task and the copy. Auto sync only reads the game's network traffic; it never sends anything to the game and never modifies game files. Moongazer is an unofficial tool, used at your own risk.
+- Launching the game from Moongazer makes Windows ask, because the game itself requires administrator rights. While Moongazer runs as administrator (see the next item), it does not ask: Moongazer checks the path and the publisher's digital signature, then starts the game itself. Only the game's executable is checked, not the other files in its folder: if a program changes those, such as a DLL, what it put there runs as administrator. The signature check goes by the certificates this account trusts, so it only keeps a wrong file from starting by mistake; it does not stop malware already on the PC.
+- Auto sync requires administrator rights (reading through Npcap usually does not). Moongazer does not elevate sync alone; it runs as administrator as a whole: when sync starts and Moongazer is not running as administrator, it restarts as administrator, which Windows asks about. Turn on "Always run as administrator" under **Settings › Administrator rights**, and after one yes Moongazer copies itself into Program Files and adds scheduled tasks that start it with the highest privileges; after that, neither starting Moongazer nor launching the game from it asks, not even after Moongazer updates itself. Running as administrator, Moongazer's whole interface has administrator rights, and other programs running under the current account may use Moongazer to gain them too. Turning it off deletes the tasks and the copy. Auto sync only reads the game's network traffic; it never sends anything to the game and never modifies game files. Moongazer is an unofficial tool, used at your own risk.
+- Locking and unlocking artifacts in the game (**Select** on the Artifacts page), acting on a single one (lock, star and find in its right-click menu) and equipping suggested artifacts (**Equip in the game** on the Optimizer page) operate the game by simulating mouse clicks and key presses. **Genshin Impact's terms of service list third-party tools and simulated input as violations, handled with anything from a warning to an account ban. Moongazer does not change the game's files or memory, but that does not mean there is no risk. Whether to use it is your decision, and the risk is yours.** It needs Moongazer to run as administrator (see the item above). Clicks go only to the game's window while it is in front, and stop when you move the mouse, right-click or press Esc.
 
 ## Download and installation
 
-1. Open the [download page](https://github.com/Capybara-sea/moongazer/releases/latest) (no GitHub account required). In mainland China, where GitHub downloads are often slow, the [China mirror (CNB)](https://cnb.cool/capybara_sea/moongazer/-/releases/latest) has the same installer and portable zip; its "附件" list is the Assets. Do not use the green **Code** button on the repository's front page: it downloads the source code, which cannot be run directly.
+1. Open the [download page](https://github.com/Moongazer-Project/Moongazer/releases/latest) (no GitHub account required). In mainland China, where GitHub downloads are often slow, the [China mirror (CNB)](https://cnb.cool/capybara_sea/moongazer/-/releases/latest) has the same installer and portable zip; its "附件" list is the Assets. Do not use the green **Code** button on the repository's front page: it downloads the source code, which cannot be run directly.
 2. Scroll down to **Assets** and download one of the two versions. Both have the same features; if unsure, choose the installer.
 
-   |               | Installer (recommended)                                | Portable                                                       |
-   | ------------- | ------------------------------------------------------ | -------------------------------------------------------------- |
-   | File          | Name ends in `setup.exe`                               | Name ends in `portable.zip`                                    |
-   | How to start  | Run the installer; no administrator rights required    | Extract, then run `Moongazer.exe`                              |
-   | Data location | Your user's AppData folder; can be changed in Settings | The `app-data` folder next to the program                      |
-   | Updates       | Automatic                                              | Automatic (the folder must be writable)                        |
-   | Uninstalling  | Through Apps in Windows Settings                       | Delete the whole folder, data included                         |
-   | Suitable for  | Most users                                             | Using without installing, or from another drive or a USB stick |
+   |               | Installer (recommended)                                                 | Portable                                                       |
+   | ------------- | ----------------------------------------------------------------------- | -------------------------------------------------------------- |
+   | File          | Name ends in `setup.exe`                                                | Name ends in `portable.zip`                                    |
+   | How to start  | Run the installer; no administrator rights required                     | Extract, then run `Moongazer.exe`                              |
+   | Data location | The `app-data` folder in the install folder; can be changed in Settings | The `app-data` folder next to the program                      |
+   | Updates       | Automatic                                                               | Automatic (the folder must be writable)                        |
+   | Uninstalling  | Through Apps in Windows Settings                                        | Delete the whole folder, data included                         |
+   | Suitable for  | Most users                                                              | Using without installing, or from another drive or a USB stick |
 
    The other files under Assets (`.sig`, `latest.json`, `SHA256SUMS.txt`, `THIRD_PARTY_NOTICES.txt`, Source code) are not needed. If the page does not load or the download is slow, try again later or use the China mirror.
 3. The following warnings may appear while downloading and running it, because Moongazer has no digital signature:
@@ -108,7 +109,7 @@ In mainland China, you can also download from the [China mirror (CNB)](https://c
 
    Windows 11 with Smart App Control turned on blocks it outright, without a **Run anyway** option, and Moongazer cannot be used. To check whether it is on, search the Start menu for "Smart App Control".
 4. Installer: run setup.exe; it follows the Windows display language. Click **Next** to finish. In the Start menu it is named **Moongazer**.\
-   Portable: right-click the zip file and choose **Extract All**, then run `Moongazer.exe` in the extracted `Moongazer` folder. Do not run it from inside the zip file, or the data is kept in AppData; and do not place the folder where writing needs administrator rights, such as `C:\Program Files`. The `portable` file next to it always keeps the data in the program's folder, so it is best left there; without it and the `app-data` folder, Moongazer data already in AppData stays in use.
+   Portable: right-click the zip file and choose **Extract All**, then run `Moongazer.exe` in the extracted `Moongazer` folder. Do not run it from inside the zip file, or the data is kept in AppData or in the installed build's folder; and do not place the folder where writing needs administrator rights, such as `C:\Program Files`. The `portable` file next to it always keeps the data in the program's folder, so it is best left there; without it and the `app-data` folder, Moongazer data already in AppData or in the installed build's folder stays in use.
 
 ## First use
 
@@ -119,7 +120,7 @@ On Windows, Moongazer asks to save the game path when it first detects Genshin I
 When the [Starward](https://github.com/Scighost/Starward) protocol is available, Moongazer sends the client region and game process ID to Starward to track playtime by default. Turn this off under **Settings › Game launch**. Moongazer remembers your choice and only requests tracking for games it launches.
 
 1. Open Moongazer and click **Start sync** (开始同步) on the home page (首页).
-2. Windows asks "Do you want to allow this app from an unknown publisher to make changes to your device?"; click **Yes**. Reading network data requires administrator rights, which only the separate sync helper (同步助手) started by Moongazer uses; reading through Npcap usually needs none, and Windows does not ask. The prompt is yellow, again because there is no digital signature. After one yes, sync no longer asks when it starts; after Moongazer updates, it asks once more.
+2. Windows asks "Do you want to allow this app from an unknown publisher to make changes to your device?"; click **Yes**. Reading network data requires administrator rights, so Moongazer restarts as administrator; reading through Npcap usually needs none, and Windows does not ask. The prompt is yellow, again because there is no digital signature. With "Always run as administrator" on, it no longer asks.
 3. Start Genshin Impact and enter Teyvat. Moongazer reads the account data automatically and records changes during play as they happen.\
    If you were already in the game when sync started, return to the title screen and enter again.
 4. Before each later session, open Moongazer and start sync: click **Auto sync is off** (自动同步未开启) at the bottom left, then **Start auto sync** (开启自动同步). After sync is first started, Moongazer asks whether to start it whenever Moongazer opens; choose **Turn on** (自动开启) to skip this step. This can be changed later in Settings (设置).
@@ -137,7 +138,7 @@ If an automatic update fails, update manually. Installer: run the new setup.exe 
 ## Uninstalling
 
 - Installer: first right-click the tray icon and choose **Quit Moongazer** (退出望月), then find **Moongazer** under Apps in Windows Settings and uninstall it. The uninstaller offers a "Delete the application data" option, unticked by default; if it stays unticked, your account data is kept. If auto sync or the game was allowed to start without asking, Windows asks once more during uninstalling, to delete the scheduled tasks and the copies in Program Files.
-- Portable: if auto sync or the game was allowed to start without asking, first turn off "Ask for administrator permission only once" under both Auto sync and Game launch in Settings (this deletes the scheduled tasks and the copies in Program Files); then quit Moongazer and delete the whole folder; the data is deleted with it.
+- Portable: if "Always run as administrator" was turned on, first turn it off in Settings (this deletes the scheduled tasks and the copy in Program Files); then quit Moongazer and delete the whole folder; the data is deleted with it. The copies and scheduled tasks that the old "Ask for administrator permission only once" left are deleted when Moongazer runs as administrator; if it never does (for example with Npcap only), they stay in `C:\Program Files\Moongazer` and `Moongazer Launch`.
 
 ## FAQ
 
@@ -193,13 +194,13 @@ In the folder containing the file, hold Shift, right-click an empty area and cho
 Get-FileHash .\Moongazer*
 ```
 
-Compare the Hash shown with the value starting with sha256: next to that file on the GitHub download page (the button beside it copies the value; letter case does not matter). If they match, the file is the one released; files from the China mirror are checked against the same GitHub values. With the [GitHub CLI](https://cli.github.com) installed and signed in, you can also run `gh attestation verify file-name --repo Capybara-sea/moongazer` to confirm it was built by this repository's GitHub Actions.
+Compare the Hash shown with the value starting with sha256: next to that file on the GitHub download page (the button beside it copies the value; letter case does not matter). If they match, the file is the one released; files from the China mirror are checked against the same GitHub values. With the [GitHub CLI](https://cli.github.com) installed and signed in, you can also run `gh attestation verify file-name --repo Moongazer-Project/Moongazer` to confirm it was built by this repository's GitHub Actions.
 
 </details>
 
 ## Community and feedback
 
-Questions and suggestions are welcome in the QQ group 90376195 ([join](https://qm.qq.com/q/knbjLmXja0)) or the QQ channel pd68494360 ([open](https://pd.qq.com/s/0ed4duqwl5)), both in Chinese, or in [Issues](https://github.com/Capybara-sea/moongazer/issues) with a GitHub account.
+Questions and suggestions are welcome in the QQ group 90376195 ([join](https://qm.qq.com/q/knbjLmXja0)) or the QQ channel pd68494360 ([open](https://pd.qq.com/s/0ed4duqwl5)), both in Chinese, or in [Issues](https://github.com/Moongazer-Project/Moongazer/issues) with a GitHub account.
 
 ## Building from source (for developers)
 
@@ -217,10 +218,9 @@ pnpm --filter @moongazer/desktop tauri dev
 
 - [Teyvat.me Capture](https://github.com/tawan475/teyvat.me-capture): the Leyline format and the decoding behind auto sync.
 - [DimbreathBot/AnimeGameData](https://github.com/DimbreathBot/AnimeGameData): game data.
-- [Snap.Metadata](https://github.com/SnapHutaoRemasteringProject/Snap.Metadata): game data.
+- [Snap.Metadata](https://github.com/wangdage12/Snap.Metadata): game data.
 - [Genshin Optimizer](https://github.com/frzyc/genshin-optimizer): the GOOD format, which Leyline builds on. Data generation checks item keys against it; the program includes none of its data.
-- [miao-plugin](https://github.com/yoimiya-kokomi/miao-plugin): the artifact score's method and weights.
-- [GGArtifact](https://github.com/Anyrainel/GenshinTools): each character's default builds.
+- [miao-plugin](https://github.com/yoimiya-kokomi/miao-plugin): the artifact score's method and weights, and the damage calculation of the optimizer.
 - [Snap Hutao](https://github.com/DGP-Studio/Snap.Hutao), [Enka.Network](https://enka.network) and [Project Amber](https://gi.yatta.moe): game icons.
 - [Sarasa Gothic](https://github.com/be5invis/Sarasa-Gothic): the UI font, under the SIL Open Font License 1.1.
 - [原神游逸旅闻](https://www.bilibili.com/toy/genshin-travelers-tales) by Bilibili creator 栖霆杨: where each anecdote is met, what brings the hidden ones on and what comes first; drawn on with the author's permission.

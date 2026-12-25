@@ -3,10 +3,11 @@
 
 import { Button, Popover } from "@heroui/react"
 import { ChevronDown } from "lucide-react"
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { TickBox } from "@/components/CheckboxField"
 import { EmptyLine } from "@/components/EmptyState"
 import { SearchBox } from "@/components/SearchBox"
+import { Tip } from "@/components/Tip"
 import { text } from "@/i18n"
 import { useGearViewStore } from "@/stores/gearViewStore"
 import { Face } from "./Face"
@@ -18,6 +19,7 @@ const t = text.gear.value
 export function WearerPicker({ wearers }: { wearers: readonly ValuedWearer[] }) {
   const stored = useGearViewStore(s => s.valuedFor)
   const [query, setQuery] = useState("")
+  const dialog = useRef<HTMLElement>(null)
   const { setValuedFor } = useGearViewStore.getState()
   // Picks of another account's characters are not shown, and go with the first change.
   const picks = wearers.flatMap(({ character }) =>
@@ -41,6 +43,7 @@ export function WearerPicker({ wearers }: { wearers: readonly ValuedWearer[] }) 
       </Button>
       <Popover.Content placement="bottom end" offset={6} className="pop w-[300px]">
         <Popover.Dialog
+          ref={dialog}
           aria-label={t.valuedForLabel}
           className="pop-pad flex flex-col gap-2 p-3 text-[13px] outline-none"
         >
@@ -55,7 +58,12 @@ export function WearerPicker({ wearers }: { wearers: readonly ValuedWearer[] }) 
             <Button
               variant="tertiary"
               isDisabled={picks.length === 0}
-              onPress={() => setValuedFor([])}
+              onPress={() => {
+                // Its own press disables it; the focus it held would leave the popover, and
+                // Esc would no longer close it.
+                dialog.current?.focus({ preventScroll: true })
+                setValuedFor([])
+              }}
               size="sm"
               className="flex-none"
             >
@@ -71,7 +79,9 @@ export function WearerPicker({ wearers }: { wearers: readonly ValuedWearer[] }) 
                 const checked = picks.includes(key)
                 return (
                   <li key={key}>
-                    <label className="group flex cursor-pointer select-none items-center gap-2 rounded-[6px] px-1.5 py-1 hover:bg-default has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-(--focus)">
+                    {/* `relative` keeps the hidden checkbox in its row: placed by the popover,
+                        it would not scroll with the list; focusing it would scroll the window. */}
+                    <label className="group relative flex cursor-pointer select-none items-center gap-2 rounded-[6px] px-1.5 py-1 hover:bg-default has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-(--focus)">
                       <input
                         type="checkbox"
                         checked={checked}
@@ -80,7 +90,9 @@ export function WearerPicker({ wearers }: { wearers: readonly ValuedWearer[] }) 
                       />
                       <TickBox checked={checked} />
                       <Face characterKey={key} className="size-6 text-[10px]" />
-                      <span className="min-w-0 flex-1 truncate">{wearer.name}</span>
+                      <Tip whenCut content={wearer.name} className="min-w-0 flex-1 truncate">
+                        {wearer.name}
+                      </Tip>
                     </label>
                   </li>
                 )

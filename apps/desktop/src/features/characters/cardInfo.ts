@@ -18,7 +18,6 @@ export type CardSet = { key: string; name: string; icon?: string; rarity: number
 export type CardInfo = {
   /** Normal attack, skill and burst, with the +3 of the constellations reached. */
   talents: ({ key: TalentKey } & TalentLevel)[]
-  friendship?: number
   weapon?: { key: string; name: string; icon?: string; rarity?: number; refinement: number }
   /** Sets with two or more equipped pieces, most first; undefined when no artifact is equipped. */
   sets?: CardSet[]
@@ -36,12 +35,7 @@ export function traits({ weapon }: Pick<CharacterData, "weapon">) {
  * scores follow the weights the player set for a character in `gear`.
  */
 export function cardInfos(
-  {
-    characters,
-    weapons,
-    artifacts,
-    characterInfo,
-  }: Pick<Account, "characters" | "weapons" | "artifacts" | "characterInfo">,
+  { characters, weapons, artifacts }: Pick<Account, "characters" | "weapons" | "artifacts">,
   gear: Pick<GearData, "weights"> = EMPTY_GEAR,
 ) {
   const weaponOf = new Map<string, Weapon>()
@@ -65,7 +59,6 @@ export function cardInfos(
         character.key,
         {
           talents: TALENTS.map(key => ({ key, ...levels[key] })),
-          friendship: characterInfo.get(character.key)?.friendship,
           weapon: weapon && weaponInfo(weapon),
           sets: equippedSets(pieces),
           mark: pieces && artifactMarks(character, weapon, pieces, weightsOf(gear, character.key)),

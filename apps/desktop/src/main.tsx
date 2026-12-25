@@ -8,6 +8,7 @@ import { lang, text } from "@/i18n"
 import { setLanguage, setWindowTitle } from "@/lib/backend"
 import { watchDialogExits } from "@/lib/dialogExit"
 import { useCaptureStore } from "@/stores/captureStore"
+import { watchPublicData } from "@/stores/publicDataStore"
 import { useSnapshotStore } from "@/stores/snapshotStore"
 import { useUpdateStore } from "@/stores/updateStore"
 import "./index.css"
@@ -39,5 +40,6 @@ setLanguage(lang === "en").catch(() => {
   // Outside the app window there is no Rust side to tell.
 })
 void useUpdateStore.getState().load()
+watchPublicData()
 void useSnapshotStore.getState().load()
 void useCaptureStore.getState().load()

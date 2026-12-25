@@ -21,6 +21,7 @@ import { cn } from "@/lib/cn"
 import { formatNumber } from "@/lib/format"
 import { type SortValues, sortRows } from "@/lib/sortRows"
 import { useCurrentAccount } from "@/stores/accountStore"
+import { usePublicDataStore, usePublicIndex } from "@/stores/publicDataStore"
 import { type SpincrystalSortKey, useRealmListStore } from "@/stores/realmListStore"
 import { AccountNotices, PageHead, progressText } from "./parts"
 import { SpincrystalMapButton } from "./SpincrystalMapButton"
@@ -37,7 +38,12 @@ const SORT_VALUES: SortValues<SpincrystalRow, SpincrystalSortKey> = {
 /** The spincrystals by area: which are in the realm, which wait in the bag and where the rest are. */
 export function SpincrystalsPage() {
   const { account } = useCurrentAccount()
-  const view = useMemo(() => (account ? spincrystalView(account) : undefined), [account])
+  usePublicIndex("spincrystals", !!account)
+  const markers = usePublicDataStore(s => s.markers)
+  const view = useMemo(
+    () => (account ? spincrystalView(account, markers) : undefined),
+    [account, markers],
+  )
   return (
     <div className="flex flex-col gap-4 p-6">
       <PageHead back title={t.title}>

@@ -11,7 +11,7 @@
 
 use std::borrow::Cow;
 use std::fs;
-use std::io::{Cursor, copy};
+use std::io::{self, Cursor, copy};
 use std::path::{Path, PathBuf};
 use std::thread;
 use std::time::Duration;
@@ -40,10 +40,21 @@ pub struct Portable {
     pub data_beside: bool,
 }
 
+/// The exe the user starts. The elevated copy that the app's grant runs (see
+/// `elevation`) stands in for it, so the data beside it, updates and starting
+/// with Windows go by the one the user has.
+pub fn app_exe() -> io::Result<PathBuf> {
+    #[cfg(windows)]
+    if let Some(origin) = crate::elevation::origin() {
+        return Ok(origin.to_path_buf());
+    }
+    std::env::current_exe()
+}
+
 /// None for the installed build. `data_elsewhere`: the installed build's data
 /// location is in use.
 pub fn detect(data_elsewhere: bool) -> Option<Portable> {
-    let exe = std::env::current_exe().ok()?;
+    let exe = app_exe().ok()?;
     // The bundler writes the installer's type into the exe it packs; the
     // portable zip's exe has none. Neither has a development build.
     let standalone =
@@ -114,7 +125,7 @@ fn old_path(exe: &Path) -> PathBuf {
 /// Deletes the executable an update moved aside. It stays locked until the
 /// old process has exited, which may be a moment after this one started.
 pub fn remove_old_exe() {
-    let Ok(exe) = std::env::current_exe() else {
+    let Ok(exe) = app_exe() else {
         return;
     };
     let old = old_path(&exe);

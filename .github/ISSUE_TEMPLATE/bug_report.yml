@@ -1,0 +1,81 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Capybara_sea
+
+name: 问题反馈 / Bug report
+description: 功能出错、读取不到数据、显示异常或程序崩溃 / A feature fails, data is missing, the display is wrong, or Moongazer crashes
+labels: ["bug", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        提交前请先搜索已有的 issue（包括已关闭的）。每个 issue 只写一个问题。配装的问题请使用“配装反馈”。可使用中文或英文。
+
+        **请勿粘贴 UID、账号导出文件（如 Leyline、UIGF 文件）或祈愿记录链接。截图中如有 UID 和昵称，请先遮住。**
+
+        Search the open and closed issues first. Write one problem in each issue. For the optimizer, use "Optimizer feedback". Write in Chinese or English.
+
+        **Do not paste your UID, account export files (such as Leyline or UIGF files) or wish history links. Cover the UID and nickname in screenshots.**
+  - type: textarea
+    id: description
+    attributes:
+      label: 问题描述 / What happened
+      description: |
+        实际结果和期望结果。如有错误提示，请照原文填写。
+        The actual result and the expected result. Copy any error message exactly.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 发生经过 / Steps
+      description: |
+        所在页面、进行的操作，以及每次都会出现还是偶尔出现。
+        The page, what you did, and whether it happens every time or only sometimes.
+      placeholder: |
+        1.
+        2.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: 望月版本 / Moongazer version
+      description: 见“关于”页的“版本”。/ See "Version" on the About page.
+      placeholder: "0.8.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: edition
+    attributes:
+      label: 运行方式 / Edition
+      description: 见“关于”页的“运行方式”。/ See "Edition" on the About page.
+      options:
+        - 安装版 / Installed
+        - 便携版 / Portable
+    validations:
+      required: true
+  - type: dropdown
+    id: server
+    attributes:
+      label: 游戏服务器（选填）/ Game server (optional)
+      options:
+        - 官服 / Official (China)
+        - B 服 / Bilibili (China)
+        - 国际服 / Global
+  - type: textarea
+    id: logs
+    attributes:
+      label: 日志与截图（选填）/ Logs and screenshots (optional)
+      description: |
+        在“关于”页点击“打开日志文件夹”，附上问题发生当天的日志文件（`moongazer.<日期>.log`），文件和截图可直接拖入此处。日志不记录 UID；附上前请先查看，路径中含 Windows 用户名时可替换掉。
+        望月无法打开时，日志在数据文件夹的 `logs` 里：便携版在程序旁边的 `app-data\logs`；安装版在安装文件夹的 `app-data\logs`，或 `%LOCALAPPDATA%\io.github.capybara-sea.moongazer\logs`；在设置中更改过数据位置的，在所选文件夹里。
+
+        On the About page, click "Open log folder" and attach the log file from the day of the problem (`moongazer.<date>.log`). Drag files and screenshots here. The logs do not record UIDs. Look through the file before you attach it; you can replace your Windows user name where it appears in paths.
+        If Moongazer does not open, the logs are in `logs` in the data folder: `app-data\logs` beside the program for the portable edition; `app-data\logs` in the install folder, or `%LOCALAPPDATA%\io.github.capybara-sea.moongazer\logs`, for the installed edition; in the folder you chose, if you changed the data location in Settings.
+  - type: textarea
+    id: environment
+    attributes:
+      label: 其他信息（选填）/ More information (optional)
+      description: |
+        Windows 版本、加速器或 VPN（名称和模式）、其他可能相关的情况。自动同步读取不到数据时，请写明是否开着加速器。
+        The Windows version, any accelerator or VPN (name and mode), and anything else that may be related. If auto sync reads nothing, say whether an accelerator was on.

@@ -18,7 +18,6 @@ use std::time::{Duration, Instant};
 
 use anyhow::{Context, anyhow};
 
-use super::grant::Grant;
 use super::helper::ARG;
 use super::ipc::{Command, PROTOCOL, Report};
 
@@ -45,10 +44,9 @@ impl From<io::Error> for LinkError {
 }
 
 /// How a capture mode is started. Linux always asks through polkit.
-#[expect(dead_code, reason = "shared with the Windows call site")]
-pub enum Start<'a> {
+pub enum Start {
     Plain,
-    Elevated(Option<&'a Grant>),
+    Elevated,
 }
 
 /// A running capture mode.

@@ -2,11 +2,13 @@
 // Copyright (c) 2026 Capybara_sea
 
 //! Where the installed build keeps its data, and a portable one whose data is
-//! not beside it: the default local data folder, or a folder the user chose.
-//! The choice is a file in the roaming config folder, read before the app is
-//! built, since Tauri resolves its directories once. A move runs in the next
-//! process, before the webview and the database open the folder: the running
-//! app holds both open.
+//! not beside it: the default folder, or a folder the user chose. The default
+//! is `app-data` in the folder the installer recorded, but data already in
+//! the local data folder stays there; with no install recorded, a portable
+//! build's default is the local data folder. The choice is a file in the roaming
+//! config folder, read before the app is built, since Tauri resolves its
+//! directories once. A move runs in the next process, before the webview and
+//! the database open the folder: the running app holds both open.
 
 use std::ffi::OsString;
 use std::fs;
@@ -17,10 +19,12 @@ use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result};
 use serde::Serialize;
-use tauri::utils::config::AppDirectoriesOverride;
+use tauri::utils::config::{AppDirectoriesOverride, BundleType};
+use tauri::utils::platform::bundle_type;
 use tauri::{AppHandle, Manager, State};
 use tauri_plugin_dialog::DialogExt;
 
+use crate::portable::DATA_DIR;
 use crate::snapshots::DB_FILE;
 
 /// The restarted app moves the data to the folder after this argument.
@@ -48,13 +52,88 @@ impl DataLocation {
     }
 }
 
-/// The default folder and the pointer file.
+/// The local data folder, Tauri's own, and the pointer file.
 fn places(identifier: &str) -> Option<(PathBuf, PathBuf)> {
-    let default = PathBuf::from(std::env::var_os("LOCALAPPDATA")?).join(identifier);
+    let local = PathBuf::from(std::env::var_os("LOCALAPPDATA")?).join(identifier);
     let pointer = PathBuf::from(std::env::var_os("APPDATA")?)
         .join(identifier)
         .join(POINTER);
-    Some((default, pointer))
+    Some((local, pointer))
+}
+
+/// The folder the installer last put this app in, as it recorded it. The NSIS
+/// template's key is `Software\<publisher>\<productName>`; its default value,
+/// the install folder, is shared by builds with other identifiers, so
+/// installer-hooks.nsh adds a value named by the identifier.
+#[cfg(windows)]
+fn recorded_install_dir(config: &tauri::Config) -> Option<PathBuf> {
+    let key = format!(
+        r"Software\{}\{}",
+        env!("MOONGAZER_PUBLISHER"),
+        config.product_name.as_deref()?
+    );
+    let dir: String = winreg::RegKey::predef(winreg::enums::HKEY_CURRENT_USER)
+        .open_subkey(key)
+        .and_then(|key| key.get_value(&config.identifier))
+        .ok()?;
+    Some(PathBuf::from(dir)).filter(|dir| dir.is_absolute())
+}
+
+#[cfg(not(windows))]
+fn recorded_install_dir(_config: &tauri::Config) -> Option<PathBuf> {
+    None
+}
+
+/// The folder the installer put the app in. The exe may run from elsewhere: a
+/// copy in Program Files run elevated, a copy the user made, or an older
+/// install left on disk; so the installed build and a portable one go by the
+/// installer's record, while that folder is there (it may have been moved
+/// since). Otherwise the installed build goes by its own folder (`app_exe`,
+/// the one the user starts); a development build has none.
+fn install_dir(config: &tauri::Config, portable: bool) -> Option<PathBuf> {
+    let installed = bundle_type() == Some(BundleType::Nsis);
+    pick_install_dir(
+        (installed || portable)
+            .then(|| recorded_install_dir(config))
+            .flatten(),
+        installed,
+        || Some(crate::portable::app_exe().ok()?.parent()?.to_path_buf()),
+    )
+}
+
+fn pick_install_dir(
+    recorded: Option<PathBuf>,
+    installed: bool,
+    exe_dir: impl FnOnce() -> Option<PathBuf>,
+) -> Option<PathBuf> {
+    recorded
+        .filter(|dir| dir.is_dir())
+        .or_else(|| installed.then(exe_dir).flatten())
+}
+
+/// `app-data` in the install folder, unless it has no data yet and cannot be
+/// written (installed in Program Files, say: WebView2 fails there); else the
+/// local data folder.
+fn default_dir(install: Option<&Path>, local: &Path) -> PathBuf {
+    install
+        .filter(|dir| {
+            dir.join(DATA_DIR).join(DB_FILE).is_file() || crate::portable::data_writable(dir)
+        })
+        .map_or_else(|| local.to_path_buf(), |dir| dir.join(DATA_DIR))
+}
+
+/// The folder the data is in before any move: the one the user chose, else
+/// the local data folder while the data is there, or aside for a copy to
+/// another drive, and not in the default one.
+fn current(local: &Path, default: &Path, pointer: &Path) -> PathBuf {
+    chosen(pointer).unwrap_or_else(|| {
+        let held = local.join(DB_FILE).is_file() || with_suffix(local, ".moving").is_dir();
+        if held && !default.join(DB_FILE).is_file() {
+            local.to_path_buf()
+        } else {
+            default.to_path_buf()
+        }
+    })
 }
 
 /// The folder the user chose.
@@ -65,22 +144,32 @@ fn chosen(pointer: &Path) -> Option<PathBuf> {
         .filter(|dir| dir.is_absolute())
 }
 
-/// Whether the user chose a folder or the default one has data.
-pub fn in_use(identifier: &str) -> bool {
-    places(identifier).is_some_and(|(default, pointer)| used(&default, &pointer))
+/// Whether the user chose a folder, or the local data folder or the installed
+/// build's `app-data` has data. Any build reads the installer's record here;
+/// only a portable one acts on the answer.
+pub fn in_use(config: &tauri::Config) -> bool {
+    places(&config.identifier).is_some_and(|(local, pointer)| {
+        used(&local, &pointer, recorded_install_dir(config).as_deref())
+    })
 }
 
 /// A chosen folder counts even when its data is not there: its drive may be
 /// unplugged.
-fn used(default: &Path, pointer: &Path) -> bool {
-    chosen(pointer).is_some() || default.join(DB_FILE).is_file()
+fn used(local: &Path, pointer: &Path, install: Option<&Path>) -> bool {
+    chosen(pointer).is_some()
+        || local.join(DB_FILE).is_file()
+        || install.is_some_and(|dir| dir.join(DATA_DIR).join(DB_FILE).is_file())
 }
 
 /// The folder in use, after the move the previous process asked for. A failed
 /// move shows why and keeps the folder the data is in.
-pub fn resolve<R: tauri::Runtime>(context: &mut tauri::Context<R>) -> Option<DataLocation> {
-    let (default, pointer) = places(&context.config().identifier)?;
-    let mut dir = chosen(&pointer).unwrap_or_else(|| default.clone());
+pub fn resolve<R: tauri::Runtime>(
+    context: &mut tauri::Context<R>,
+    portable: bool,
+) -> Option<DataLocation> {
+    let (local, pointer) = places(&context.config().identifier)?;
+    let default = default_dir(install_dir(context.config(), portable).as_deref(), &local);
+    let mut dir = current(&local, &default, &pointer);
 
     let target = move_target();
     if target.is_none() {
@@ -99,7 +188,7 @@ pub fn resolve<R: tauri::Runtime>(context: &mut tauri::Context<R>) -> Option<Dat
             ),
         }
     }
-    if !same(&dir, &default) {
+    if !same(&dir, &local) {
         context.config_mut().app.app_directories_override =
             Some(AppDirectoriesOverride::Root(dir.clone()));
     }
@@ -323,7 +412,7 @@ pub struct Plan {
 
 /// The default folder, or one the user picks (None when they cancel). A
 /// picked folder with no data of its own gets a subfolder named like the
-/// default one, so the data never spills into a drive's root.
+/// local data folder, so the data never spills into a drive's root.
 #[tauri::command]
 pub async fn plan_data_dir(
     app: AppHandle,
@@ -349,9 +438,10 @@ pub async fn plan_data_dir(
         let picked = picked
             .into_path()
             .map_err(|err| LocationError::Failed(err.to_string()))?;
-        match location.default.file_name() {
-            Some(name) if !picked.join(DB_FILE).is_file() => picked.join(name),
-            _ => picked,
+        if picked.join(DB_FILE).is_file() {
+            picked
+        } else {
+            picked.join(&app.config().identifier)
         }
     };
     let existing = check(&location.dir, &dir)?;
@@ -414,19 +504,137 @@ mod tests {
     }
 
     #[test]
-    fn a_chosen_folder_or_data_in_the_default_one_is_in_use() {
+    fn a_chosen_folder_or_data_in_the_local_one_is_in_use() {
         let root = temp("used");
-        let (default, pointer) = (root.join("default"), root.join(POINTER));
-        fs::create_dir_all(&default).expect("dir");
-        assert!(!used(&default, &pointer));
-        fs::write(default.join(DB_FILE), b"db").expect("db");
-        assert!(used(&default, &pointer));
-        fs::remove_file(default.join(DB_FILE)).expect("removed");
+        let (local, pointer) = (root.join("local"), root.join(POINTER));
+        fs::create_dir_all(&local).expect("dir");
+        assert!(!used(&local, &pointer, None));
+        fs::write(local.join(DB_FILE), b"db").expect("db");
+        assert!(used(&local, &pointer, None));
+        fs::remove_file(local.join(DB_FILE)).expect("removed");
         let unplugged = root.join("unplugged");
         fs::write(&pointer, unplugged.to_string_lossy().as_bytes()).expect("pointer");
-        assert!(used(&default, &pointer));
+        assert!(used(&local, &pointer, None));
         fs::write(&pointer, b"not absolute").expect("pointer");
-        assert!(!used(&default, &pointer));
+        assert!(!used(&local, &pointer, None));
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn the_installed_builds_data_is_in_use_for_a_portable_one() {
+        let root = temp("used-install");
+        let (local, pointer) = (root.join("local"), root.join(POINTER));
+        let install = root.join("install");
+        fs::create_dir_all(install.join(DATA_DIR)).expect("dir");
+        assert!(!used(&local, &pointer, Some(&install)));
+        fs::write(install.join(DATA_DIR).join(DB_FILE), b"db").expect("db");
+        assert!(used(&local, &pointer, Some(&install)));
+        // The portable build then goes to the same folder as the installed one.
+        let default = default_dir(Some(&install), &local);
+        assert_eq!(current(&local, &default, &pointer), install.join(DATA_DIR));
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn the_installers_record_wins_over_where_the_exe_runs() {
+        let root = temp("record");
+        let recorded = root.join("install");
+        fs::create_dir_all(&recorded).expect("dir");
+        let copy = root.join("copy");
+        let exe_dir = || Some(copy.clone());
+        for installed in [false, true] {
+            assert_eq!(
+                pick_install_dir(Some(recorded.clone()), installed, exe_dir),
+                Some(recorded.clone())
+            );
+        }
+        assert_eq!(pick_install_dir(None, true, exe_dir), exe_dir());
+        // A portable or development build without a record has no install folder.
+        assert_eq!(pick_install_dir(None, false, exe_dir), None);
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_record_of_a_folder_that_is_gone_is_ignored() {
+        let root = temp("record-gone");
+        let moved = root.join("moved-away");
+        let exe_dir = || Some(root.clone());
+        assert_eq!(
+            pick_install_dir(Some(moved.clone()), true, exe_dir),
+            Some(root.clone())
+        );
+        assert_eq!(pick_install_dir(Some(moved), false, exe_dir), None);
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn new_data_goes_to_the_default_folder_and_older_data_stays_put() {
+        let root = temp("current");
+        let local = root.join("local");
+        let default = root.join("install").join(DATA_DIR);
+        let pointer = root.join(POINTER);
+        assert_eq!(current(&local, &default, &pointer), default);
+        // Without data the local data folder is not kept.
+        fs::create_dir_all(&local).expect("dir");
+        assert_eq!(current(&local, &default, &pointer), default);
+        fs::write(local.join(DB_FILE), b"db").expect("db");
+        assert_eq!(current(&local, &default, &pointer), local);
+        fs::create_dir_all(&default).expect("dir");
+        fs::write(default.join(DB_FILE), b"db").expect("db");
+        assert_eq!(current(&local, &default, &pointer), default);
+        let picked = root.join("picked");
+        fs::write(&pointer, picked.to_string_lossy().as_bytes()).expect("pointer");
+        assert_eq!(current(&local, &default, &pointer), picked);
+        // A portable build's default is the local data folder.
+        assert_eq!(current(&local, &local, &root.join("none")), local);
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn an_install_folder_that_cannot_be_written_leaves_the_local_one_the_default() {
+        let root = temp("default-dir");
+        let local = root.join("local");
+        let install = root.join("install");
+        fs::create_dir_all(&install).expect("dir");
+        assert_eq!(default_dir(Some(&install), &local), install.join(DATA_DIR));
+        assert_eq!(default_dir(None, &local), local);
+        // A file where the folder should be cannot be written into.
+        let blocked = root.join("blocked");
+        fs::write(&blocked, b"").expect("file");
+        assert_eq!(default_dir(Some(&blocked), &local), local);
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_copy_from_the_local_folder_cut_short_is_put_back_there() {
+        let root = temp("local-cut-short");
+        let local = root.join("local");
+        let default = root.join("install").join(DATA_DIR);
+        let pointer = root.join(POINTER);
+        let aside = with_suffix(&local, ".moving");
+        fs::create_dir_all(&aside).expect("aside");
+        fs::write(aside.join(DB_FILE), b"db").expect("db");
+        fs::write(with_suffix(&local, LOCK_SUFFIX), b"").expect("lock file");
+        let dir = current(&local, &default, &pointer);
+        assert_eq!(dir, local);
+        recover(&dir);
+        assert_eq!(fs::read(local.join(DB_FILE)).expect("db"), b"db");
+        assert!(!default.exists());
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn moving_to_the_default_folder_forgets_the_choice() {
+        let root = temp("to-default");
+        let (local, default, pointer) =
+            (root.join("local"), root.join("default"), root.join(POINTER));
+        fs::create_dir_all(&local).expect("dir");
+        fs::write(local.join(DB_FILE), b"db").expect("db");
+        fs::write(&pointer, b"elsewhere").expect("pointer");
+        move_data(&local, &default).expect("moved");
+        point_to(&pointer, &default, &default).expect("pointed");
+        assert!(!pointer.exists());
+        assert_eq!(current(&local, &default, &pointer), default);
         let _ = fs::remove_dir_all(&root);
     }
 

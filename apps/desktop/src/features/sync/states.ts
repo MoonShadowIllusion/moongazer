@@ -85,7 +85,7 @@ export function cardView(
     case "off":
       if (kind === "declined") return { ...base, lines: t.card.declined }
       if (kind === "updateFailed") return { ...base, lines: t.card.updateFailed }
-      if (kind === "launchFailed" || kind === "packUnavailable") {
+      if (kind === "launchFailed" || kind === "packUnavailable" || kind === "noAdmin") {
         return { ...base, lines: t.card.failed }
       }
       return { ...base, lines: t.card.off }
@@ -96,6 +96,7 @@ export function cardView(
       return { ...base, lines: helper === "running" ? t.card.waitingGame : t.card.helperStarting }
     case "waitingLogin":
       if (kind === "packOutdated") return { ...base, lines: t.card.outdated }
+      if (kind === "useNpcap") return { ...base, lines: t.card.useNpcap }
       if (needsRelogin(status)) return { ...base, lines: t.card.relogin }
       if (helper === "retrying") return { ...base, lines: t.card.retrying }
       return { ...base, lines: t.card.waitingLogin }
@@ -130,8 +131,10 @@ export function summaryText(status: CaptureStatus) {
       return helper === "running" ? t.summary.waitingGame : t.summary.helperStarting
     case "waitingLogin":
       if (helper === "retrying") return t.summary.retrying
-      // Until Moongazer is updated, entering Teyvat does not start sync either.
-      if (status.problem?.kind === "packOutdated") return t.summary.gameRunning
+      // Until Moongazer is updated or reads another way, entering Teyvat does not start sync.
+      if (status.problem?.kind === "packOutdated" || status.problem?.kind === "useNpcap") {
+        return t.summary.gameRunning
+      }
       // With a problem, its note says what to do; the summary does not repeat the title screen.
       return status.problem === null ? t.summary.waitingLogin : t.summary.entering
     case "connected":

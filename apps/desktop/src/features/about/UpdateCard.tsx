@@ -3,6 +3,7 @@
 
 import { Button } from "@heroui/react"
 import { RotateCw } from "lucide-react"
+import { CardHeader } from "@/components/CardHeader"
 import { Panel } from "@/components/Panel"
 import { StatusDot, type Tone } from "@/components/StatusDot"
 import { text } from "@/i18n"
@@ -62,13 +63,10 @@ export function UpdateCard() {
 
   return (
     <Panel aria-label={text.update.title}>
-      <div className="flex items-start justify-between gap-2">
-        <div className="flex flex-col gap-0.5">
-          <h2 className="font-semibold text-[16px]">{text.update.title}</h2>
-          <span className="text-[12px] text-muted">{text.update.hint}</span>
-        </div>
+      <CardHeader title={text.update.title}>
+        <span className="text-[12px] text-muted">{text.update.hint}</span>
         <SubpageLink to={SUBPAGES.changelog} label={text.changelog.title} />
-      </div>
+      </CardHeader>
       {message && <StatusDot tone={TONE[status]}>{message}</StatusDot>}
       {update?.notes && (status === "available" || status === "ready") && (
         <p className="glass-inset whitespace-pre-wrap rounded-[12px] bg-surface-secondary px-3 py-2 text-[12px]">

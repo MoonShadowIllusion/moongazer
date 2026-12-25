@@ -17,6 +17,7 @@ import {
   TALENTS,
   type Talent,
   talentPhase,
+  withinCaps,
 } from "@/domain/planner"
 
 /** `talents` by rank, the most important talent's first. */
@@ -41,8 +42,9 @@ const higher = (a: Stage, b: Stage) => (compareStages(a, b) >= 0 ? a : b)
 
 /**
  * A new character goal: the default level, or where the character is when
- * past it; each talent at its rank's default when that is above where it is,
- * else not raised (0); then the level raised as far as those talents need.
+ * past it, never past the last cap; each talent at its rank's default when
+ * that is above where it is, else not raised (0); then the level raised as
+ * far as those talents need.
  * `order` ranks the talents, as `talentOrder` does.
  */
 export function characterTarget(
@@ -59,7 +61,7 @@ export function characterTarget(
     talents[talent] = level
     phase = Math.max(phase, talentPhase(level))
   }
-  const stage = higher(from.stage, defaults.character.stage)
+  const stage = withinCaps(higher(from.stage, defaults.character.stage), caps)
   return { stage: raiseForTalents(stage, phase, caps), talents }
 }
 

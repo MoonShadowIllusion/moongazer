@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-import { builds as data } from "@/domain/gameData"
+import { builds as data } from "@/domain/gameBuilds"
 import type { Artifact, Substat } from "./good"
 
 const table: Record<string, Record<string, readonly number[]>> = data.substatRolls

@@ -8,7 +8,6 @@ import {
   parseBatches,
   parseCaptureStatus,
   parseChanges,
-  parseSyncGrant,
   parseSyncSettings,
   parseTimeline,
 } from "./sync"
@@ -110,7 +109,6 @@ describe("auto sync responses", () => {
     const settings = {
       autoStart: false,
       wishAutoRead: true,
-      grant: true,
       captureMethod: "npcap",
       npcapInstalled: false,
       npcapAdminOnly: false,
@@ -122,23 +120,5 @@ describe("auto sync responses", () => {
     )
     expect(() => parseSyncSettings({ autoStart: "yes" })).toThrow(BackendError)
     expect(() => parseSyncSettings({ autoStart: false, wishAutoRead: true })).toThrow(BackendError)
-  })
-
-  it("reads how the sync helper's grant stands", () => {
-    for (const grant of [
-      { available: true, state: "ready", failure: null },
-      { available: true, state: "outdated", failure: { kind: "folder", path: "D:\\Moongazer" } },
-      { available: true, state: "missing", failure: { kind: "other" } },
-      { available: true, state: "ready", failure: { kind: "unprotected" } },
-      { available: false, state: null, failure: null },
-    ]) {
-      expect(parseSyncGrant(grant)).toEqual(grant)
-    }
-    expect(() => parseSyncGrant({ available: true, state: "granted", failure: null })).toThrow(
-      BackendError,
-    )
-    expect(() =>
-      parseSyncGrant({ available: true, state: "missing", failure: { kind: "folder" } }),
-    ).toThrow(BackendError)
   })
 })

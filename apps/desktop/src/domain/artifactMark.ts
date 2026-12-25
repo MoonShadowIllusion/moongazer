@@ -12,11 +12,10 @@
  * the rules for everyone (some weapons and Emblem of Severed Fate).
  */
 
-import { builds as data } from "@/domain/gameData"
+import { builds as data } from "@/domain/gameBuilds"
 import { type Cause, characterWeights, type Stat, type Weights } from "./artifactMarkCharacters"
-import { mainStatValue } from "./builds"
+import { elementOf, mainStatValue } from "./builds"
 import type { Artifact, Character, SlotKey, Weapon } from "./good"
-import { characterData } from "./names"
 import { characterStats, weaponStats } from "./stats"
 
 type Rule = {
@@ -209,6 +208,8 @@ export type PieceScorer = {
   score: (artifact: Artifact) => number
   /** What a unit of a substat adds to the score of a piece of this slot and main stat, below the cap. */
   perUnit: (slotKey: SlotKey, mainStatKey: string, substatKey: string) => number
+  /** What a unit of a stat is worth before it is set against a slot's best: its weight by rolls. */
+  points: (statKey: string) => number
 }
 
 /** Scores a character's artifacts; none for the Manekins, whom miao-plugin does not score. */
@@ -237,7 +238,7 @@ export function pieceScorer(
   const rules = markRules(character, weapon, artifacts, custom)
   const base =
     (Object.hasOwn(table, characterKey) ? table[characterKey]?.base : undefined) ?? DEFAULT_BASE
-  const element = characterData(characterKey).element
+  const element = elementOf(characterKey)
   const valued = new Map<Stat, Valued>()
   for (const stat of WEIGHTED) {
     const weight = rules.weights[stat]
@@ -279,6 +280,7 @@ export function pieceScorer(
       const points = pointsOf(statOf(substatKey))
       return best > 0 ? ((points * (1 + fit)) / 2 / best) * PIECE_BEST : 0
     },
+    points: key => pointsOf(statOf(key)),
   }
 }
 
@@ -407,13 +409,17 @@ export function gradeOf(score: number) {
 /** The grades from the highest down. */
 export const GRADE_NAMES: readonly string[] = ["MAX", ...GRADES.map(([grade]) => grade).reverse()]
 
+/** The lowest score of a grade: what the grade below it ends under. */
+export const gradeFloor = (grade: string) =>
+  [0, ...GRADES.map(([, below]) => below)].reverse()[GRADE_NAMES.indexOf(grade)] ?? 0
+
 /** The GOOD stat key a weight is shown by; none for the elemental DMG of a character without an element. */
 export function weightKey(stat: Stat, characterKey: string) {
   return stat === "dmg" ? elementDmg(characterKey) : STAT_KEYS[stat]
 }
 
 function elementDmg(characterKey: string) {
-  const element = characterData(characterKey).element
+  const element = elementOf(characterKey)
   return element && `${element}_dmg_`
 }
 

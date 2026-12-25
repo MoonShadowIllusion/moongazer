@@ -18,7 +18,7 @@ use winreg::enums::HKEY_CURRENT_USER;
 const RUN: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
 const APPROVED: &str = r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
 /// Starts into the tray.
-const FLAG: &str = "--autostart";
+pub const FLAG: &str = "--autostart";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -55,7 +55,7 @@ fn absent<T>(result: io::Result<T>) -> io::Result<Option<T>> {
 }
 
 fn this_exe() -> io::Result<String> {
-    let exe = std::env::current_exe()?;
+    let exe = crate::portable::app_exe()?;
     Ok(exe.to_str().ok_or(io::ErrorKind::InvalidData)?.to_owned())
 }
 

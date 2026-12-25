@@ -10,38 +10,9 @@ import { Switch } from "@/components/Switch"
 import { text } from "@/i18n"
 import { CLIENTS, GAME_FILES } from "@/lib/backend/launcher"
 import { useLauncherStore } from "@/stores/launcherStore"
-import { launchGrantLines } from "./launchGrant"
 import { Section } from "./parts"
 
 const t = text.launcher
-
-/** Read again when a path changes and after each launch, which may have set it up or failed to. */
-function LaunchGrantRow() {
-  const grant = useLauncherStore(s => s.grant)
-  const error = useLauncherStore(s => s.grantError)
-  const busy = useLauncherStore(s => s.editing || s.launching !== null)
-  const cn = useLauncherStore(s => s.status?.prefs.cn.path ?? null)
-  const global = useLauncherStore(s => s.status?.prefs.global.path ?? null)
-  const { loadGrant, setGrant } = useLauncherStore.getState()
-  const launching = useLauncherStore(s => s.launching !== null)
-  // biome-ignore lint/correctness/useExhaustiveDependencies: what it is read again for
-  useEffect(() => {
-    void loadGrant()
-  }, [loadGrant, cn, global, launching])
-  const on = grant?.available === true && grant.on
-  const hasGame = cn !== null || global !== null
-  const lines = launchGrantLines(grant, error, hasGame)
-  return (
-    <Row title={t.grant} hint={t.grantHint} detail={lines.detail} error={lines.error}>
-      <Switch
-        checked={on}
-        label={t.grant}
-        disabled={busy || !grant?.available || (!on && !hasGame)}
-        onChange={next => void setGrant(next)}
-      />
-    </Row>
-  )
-}
 
 export function LauncherSettings() {
   const status = useLauncherStore(s => s.status)
@@ -137,7 +108,6 @@ export function LauncherSettings() {
           />
         </Row>
       )}
-      {status && !loadError && <LaunchGrantRow />}
     </Section>
   )
 }

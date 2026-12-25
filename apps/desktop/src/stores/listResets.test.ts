@@ -236,27 +236,46 @@ describe("clearing a list's filters", () => {
     expect(wishes.getState().query).toBe("")
   })
 
-  it("leaves the gear page's tab, order and characters valued for", () => {
+  it("puts back the filters of one list of characters, and only its own status", () => {
+    const gear = useGearViewStore
+    gear.setState({ character: "HuTao" })
+    gear.getState().setRail({ query: "a", element: "pyro", weaponType: "bow", rarity: 5 })
+    gear.getState().setStatus("solo", "change")
+    gear.getState().setStatus("builds", "own")
+    gear.getState().resetRail("solo")
+    expect(gear.getState()).toMatchObject({
+      character: "HuTao",
+      rail: { query: "", element: null, weaponType: null, rarity: null },
+      status: { solo: null, builds: "own" },
+    })
+  })
+
+  it("puts back the filters of everyone's tab", () => {
+    const gear = useGearViewStore
+    gear.getState().setTeamFilters({ query: "a", element: "pyro" })
+    gear.getState().resetTeamFilters()
+    expect(gear.getState().teamFilters).toEqual({ query: "", element: null })
+  })
+
+  it("leaves the gear page's tab, group and characters valued for", () => {
     const gear = useGearViewStore
     gear.setState({
-      view: "value",
+      view: "tidy",
+      group: "drop",
       slot: "sands",
       set: "x",
       main: "atk_",
       levels: "unlevelled",
-      equip: "equipped",
-      lowFirst: true,
       valuedFor: ["HuTao"],
     })
     gear.getState().reset()
     expect(gear.getState()).toMatchObject({
-      view: "value",
+      view: "tidy",
+      group: "drop",
       slot: null,
       set: null,
       main: null,
       levels: "all",
-      equip: "all",
-      lowFirst: true,
       valuedFor: ["HuTao"],
     })
   })

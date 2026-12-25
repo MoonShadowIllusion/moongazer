@@ -73,10 +73,12 @@ export type Artifact = {
   rolls?: string
   astralMark: boolean
   elixirCrafted: boolean
+  /** The game's id for this piece; only exports made the way auto sync makes them have it. */
+  guid?: string
 }
 
-/** Friendship and when the character joined. */
-export type CharacterInfo = { friendship?: number; obtainedAt?: number }
+/** Friendship, with the EXP into its level (0 at 10), and when the character joined. */
+export type CharacterInfo = { friendship?: number; friendshipExp?: number; obtainedAt?: number }
 
 function isSlot(value: unknown): value is SlotKey {
   return SLOTS.some(slot => slot === value)
@@ -154,6 +156,7 @@ export function artifacts(value: unknown): Artifact[] {
         astralMark: raw.astralMark === true,
         // Capture before 1.17.18 spelled it elixerCrafted.
         elixirCrafted: raw.elixirCrafted === true || raw.elixerCrafted === true,
+        guid: str(raw.gi_guid),
       },
     ]
   })
@@ -173,7 +176,12 @@ export function characterInfo(value: unknown) {
   const info = new Map<string, CharacterInfo>()
   for (const [key, entry] of Object.entries(record(value) ?? {})) {
     const raw = record(entry)
-    if (raw) info.set(key, { friendship: num(raw.friendship), obtainedAt: ms(raw.obtainedAt) })
+    if (!raw) continue
+    info.set(key, {
+      friendship: num(raw.friendship),
+      friendshipExp: num(raw.friendshipExp),
+      obtainedAt: ms(raw.obtainedAt),
+    })
   }
   return info
 }

@@ -4,7 +4,7 @@
 import { create } from "zustand"
 import type { EquipFilter, SlotKey } from "@/domain/good"
 
-export type ArtifactSort = "level" | "substats"
+export type ArtifactSort = "level" | "substats" | "acquired"
 
 /** How the artifact cards are filtered and sorted. */
 type ArtifactListState = {

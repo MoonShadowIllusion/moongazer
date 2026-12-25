@@ -47,6 +47,9 @@ export const wishes: Text["wishes"] = {
     "Import or sync account data first. Wish history is kept per account, so Moongazer needs to know the account.",
   noUid: "This snapshot has no UID, so its wish history cannot be kept.",
   loadFailed: "Failed to read the wish history",
+  uidsFailed: "Could not read the list of imported accounts",
+  rankWarning:
+    "Some wishes have an unknown item rarity. Pity statistics and predictions may be affected.",
   pools: {
     character: "Character Event",
     weapon: "Weapon Event",
@@ -86,6 +89,9 @@ export const wishes: Text["wishes"] = {
     theme: "Image color",
     dark: "Dark",
     light: "Light",
+    copy: "Copy image",
+    copied: "Image copied",
+    copyFailed: "Copy failed",
     save: "Save image",
     cancel: "Cancel",
     fileName: (date: string) => `Wish_records_${date}.png`,
@@ -217,7 +223,7 @@ export const wishes: Text["wishes"] = {
     note: 'Remembered; also in Settings under "Wishes"',
   },
   row: {
-    pulls: "wishes",
+    pulls: (count: number | string) => (String(count) === "1" ? "wish" : "wishes"),
     made: "Wished",
     guaranteed: "Guaranteed",
     guaranteedTip: "The next 5-star is the featured one",
@@ -335,10 +341,14 @@ export const wishes: Text["wishes"] = {
     up: "UP",
   },
   tagNotes: {
-    won: "won the 50/50",
-    guaranteed: "the featured one after a lost 50/50",
-    lost: "a standard 5-star",
-    radiance: "won with the counter at 3 (calculated)",
+    radiance: "Calculated",
+    radianceGame: "Marked by Moongazer, cannot be changed",
+    manual: "Changed manually",
+    locks: {
+      early: "Capturing Radiance began with 5.0",
+      guaranteed: "Guaranteed, so it cannot be Radiance",
+      live: "No official record yet; it can be changed once read",
+    },
   },
   full: {
     title: "All records",
@@ -347,11 +357,28 @@ export const wishes: Text["wishes"] = {
     allPools: "All",
     allScope: "Every banner",
     star: (rank: number) => `${rank}-star`,
+    unknownRank: "Unknown rarity",
     search: "Search items",
     columns: { time: "Time", item: "Item", pity: "Wish", banner: "Banner" },
     foot: (count: number) => `${counted(count, "record")} · 50 a page`,
     none: "No matching records",
     close: "Close",
+    markRadiance: "Mark as Radiance",
+    markWon: "Mark as UP",
+    restoreRadiance: "Restore the calculated tag",
+    markFailed: "Change failed",
+    markGone: "Moongazer has marked this record, or it no longer exists.",
+  },
+  radianceAsk: {
+    mark: (name: string, date: string) =>
+      `Mark ${name}, wished ${date}, as won by Capturing Radiance?`,
+    unmark: (name: string, date: string) =>
+      `Mark ${name}, wished ${date}, as UP without Capturing Radiance?`,
+    restore: (name: string, date: string) =>
+      `Undo the manual change to ${name}, wished ${date}, and restore the calculated tag?`,
+    note: "The Capturing Radiance counter from this wish on is calculated again.",
+    cancel: "Cancel",
+    confirm: "Confirm",
   },
   empty: {
     autoTitle: "Read from the game (recommended)",
@@ -377,7 +404,7 @@ export const wishes: Text["wishes"] = {
     noBag: "No inventory data; currencies count as 0",
     total: "Event wishes available",
     unit: "wishes",
-    parts: { have: "have", refund: "returned", extra: "extra" },
+    parts: { have: "Have", refund: "returned", extra: "extra" },
     acquaint: (count: number) => `Plus ${counted(count, "Acquaint Fate")} for the Standard Wish`,
     pulls: (count: number) => counted(count, "wish", "wishes"),
     stardust: (count: number) => `${n(count)} more this month`,
@@ -478,7 +505,6 @@ export const wishes: Text["wishes"] = {
     search: "Search items",
     none: "No matching characters or weapons",
     sorts: { gap: "Longest since featured", recent: "Recently featured", count: "Times featured" },
-    head: (kind: string, count: number) => `${kind} · ${count}`,
     count: "Times",
     gap: "Since",
     standard: "Standard",

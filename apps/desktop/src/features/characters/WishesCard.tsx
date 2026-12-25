@@ -5,7 +5,6 @@ import { Fragment, useEffect, useMemo, useState } from "react"
 import { CardHeader } from "@/components/CardHeader"
 import { EmptyLine } from "@/components/EmptyState"
 import { Panel } from "@/components/Panel"
-import { Tag } from "@/components/Tag"
 import {
   bannerOf,
   HARD_PITY,
@@ -15,7 +14,8 @@ import {
   lastFeatured,
   luckOf,
 } from "@/domain/wishes"
-import { LUCK_TEXT, TAG_TONES } from "@/features/wishes/items"
+import { LUCK_TEXT } from "@/features/wishes/items"
+import { markOf, PullTag } from "@/features/wishes/PullTag"
 import { SummaryPulls } from "@/features/wishes/SummaryPulls"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
@@ -83,7 +83,7 @@ export function WishesCard({ uid, characterKey }: { uid: number; characterKey: s
               <span
                 className={cn(
                   "text-right",
-                  !pull.tag && "col-span-2",
+                  !markOf(pull.tag) && "col-span-2",
                   pull.rank === 5 && [
                     "font-semibold",
                     LUCK_TEXT[luckOf(pull.pity, HARD_PITY[pull.pool])],
@@ -92,11 +92,7 @@ export function WishesCard({ uid, characterKey }: { uid: number; characterKey: s
               >
                 {t.summary.pity(pull.pity)}
               </span>
-              {pull.tag && (
-                <Tag {...TAG_TONES[pull.tag]} className="justify-self-end">
-                  {t.tags[pull.tag]}
-                </Tag>
-              )}
+              <PullTag tag={pull.tag} small={false} className="justify-self-end" />
             </Fragment>
           ))}
         </div>

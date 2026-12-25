@@ -13,6 +13,8 @@ type Props = {
   open: boolean
   title: string
   children: ReactNode
+  /** What the button says when the delete goes by another name. */
+  action?: string
   /** An explicit typed confirmation can replace the countdown. */
   canConfirm?: boolean
   busy?: boolean
@@ -25,6 +27,7 @@ export function ConfirmDelete({
   open,
   title,
   children,
+  action = text.confirmDelete.delete,
   canConfirm,
   busy = false,
   onAnswer,
@@ -78,8 +81,8 @@ export function ConfirmDelete({
               >
                 <span ref={fit} className="mg-fit">
                   {canConfirm === undefined && left > 0
-                    ? text.confirmDelete.deleteIn(left)
-                    : text.confirmDelete.delete}
+                    ? text.confirmDelete.countdown(action, left)
+                    : action}
                 </span>
               </Button>
             </AlertDialog.Footer>

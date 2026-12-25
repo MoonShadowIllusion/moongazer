@@ -3,13 +3,8 @@
 
 type City = { name: string; offerings: number[] }
 
-// Kongying Tavern uses the same numbered item names as the Chinese game table.
-export const spincrystalText = {
-  name: "旋曜玉帛",
-  shop: "「周游壶灵」购买获取",
-  label: /【(旋曜玉帛·其[零一二三四五六七八九十百]+)】/g,
-  reference: /（ID：(\d+)）/g,
-}
+// What miao-plugin calls a twin.
+export const twinName = "空"
 
 // The game calls each twin just Traveler, whatever the element.
 export const travelerNames: Record<string, string> = {
@@ -626,7 +621,7 @@ export const recipeSources: Record<number, string> = {
   3903: "脉动联动：游戏邮件全服发放（2026年1月14日截止）",
   3904: "肯德基联动：游戏邮件全服发放；或国服联动兑换码所得「乔装晚宴的邀请函」（均于2025年7月30日截止）",
   3905: "肯德基联动：游戏邮件全服发放；或国服联动兑换码所得「乔装晚宴的邀请函」（均于2025年7月30日截止）",
-  3906: "瑞幸咖啡联动奖励（2026年12月）",
+  3906: "瑞幸咖啡联动：游戏邮件全服发放（2027年1月20日截止）；或瑞幸 App 抽奖获得",
   4002: "活动「异乡食记」奖励（2021年4月1日截止）",
   4101: "传说任务「料理对决」中获得",
   4102: "传说任务「向蒙德进发」中获得",
@@ -978,7 +973,8 @@ export const translations: Record<string, string> = {
     "KFC collab: in-game mail to all players (until Aug 28, 2024)",
   "网页活动「提瓦特心意速递」奖励（2024年10月7日截止，无其他途径）":
     'Reward from the web event "Teyvat\'s Special Delivery" (until Oct 7, 2024; no other source)',
-  "瑞幸咖啡联动奖励（2026年12月）": "Luckin Coffee collab reward (Dec 2026)",
+  "瑞幸咖啡联动：游戏邮件全服发放（2027年1月20日截止）；或瑞幸 App 抽奖获得":
+    "Luckin Coffee collab: in-game mail to all players (until Jan 20, 2027), or the prize draw in the Luckin app",
   "脉动联动：游戏邮件全服发放（2026年1月14日截止）":
     "Mizone collab: in-game mail to all players (until Jan 14, 2026)",
   "肯德基联动：游戏邮件全服发放；或国服联动兑换码所得「乔装晚宴的邀请函」（均于2025年7月30日截止）":

@@ -287,19 +287,18 @@ impl Drop for MergedBackend {
 /// and `etw` has the compatible capture take the ETW path at once: on some PCs
 /// the raw sockets get almost none of the game's packets. `npcap` captures
 /// through Npcap, which the player installed, with no fallback: they picked
-/// it.
+/// it. Where pktmon does not start, raw sockets capture in its place, which
+/// the answer's `true` says.
 #[cfg(windows)]
 pub fn create_capture(
     compatible: bool,
     narrow: bool,
     etw: bool,
     npcap: bool,
-) -> Result<Box<dyn CaptureBackend>> {
+) -> Result<(Box<dyn CaptureBackend>, bool)> {
     if npcap {
-        Ok(Box::new(npcap_backend::NpcapBackend::new()?))
-    } else if compatible && etw {
-        Ok(Box::new(pktmon_backend::PktmonBackend::new(true, false)?))
-    } else if compatible {
+        Ok((Box::new(npcap_backend::NpcapBackend::new()?), false))
+    } else if compatible && !etw {
         match raw_backend::RawSocketBackend::new() {
             Ok(raw) => {
                 let sources: Vec<Box<dyn CaptureBackend>> = match pktmon_backend::PktmonBackend::new(
@@ -318,22 +317,23 @@ pub fn create_capture(
                         vec![Box::new(raw)]
                     }
                 };
-                Ok(Box::new(MergedBackend::new(sources)?))
+                Ok((Box::new(MergedBackend::new(sources)?), false))
             }
             Err(e) => {
                 tracing::warn!("raw socket capture unavailable, using pktmon's ETW path: {e}");
-                Ok(Box::new(pktmon_backend::PktmonBackend::new(true, false)?))
+                let backend = pktmon_backend::PktmonBackend::new(true, false)?;
+                Ok((Box::new(backend), false))
             }
         }
     } else {
-        match pktmon_backend::PktmonBackend::new(false, narrow) {
-            Ok(backend) => Ok(Box::new(backend)),
+        match pktmon_backend::PktmonBackend::new(compatible, narrow && !compatible) {
+            Ok(backend) => Ok((Box::new(backend), false)),
             // Some Windows installs have no PktMonApi.dll at all; raw sockets
             // need only Winsock.
             Err(e) => {
                 tracing::warn!("pktmon unavailable, using raw socket capture: {e}");
                 match raw_backend::RawSocketBackend::new() {
-                    Ok(backend) => Ok(Box::new(backend)),
+                    Ok(backend) => Ok((Box::new(backend), true)),
                     Err(raw) => {
                         tracing::warn!("raw socket capture unavailable too: {raw}");
                         Err(e)

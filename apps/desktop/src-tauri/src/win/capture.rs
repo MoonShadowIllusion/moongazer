@@ -141,6 +141,16 @@ pub fn run_elevated(
     execute(exe, parameters, owner, SW_HIDE, "runas", None)
 }
 
+/// Runs `exe` elevated as [`run_elevated`] does, with its window shown: the
+/// app itself, restarted elevated.
+pub fn run_elevated_shown(
+    exe: &Path,
+    parameters: &str,
+    owner: Option<isize>,
+) -> Result<Started, ElevateError> {
+    execute(exe, parameters, owner, SW_SHOWNORMAL, "runas", None)
+}
+
 /// Runs an installer elevated, with its window shown.
 pub fn run_installer(exe: &Path, owner: Option<isize>) -> Result<Started, ElevateError> {
     execute(exe, "", owner, SW_SHOWNORMAL, "runas", None)

@@ -74,6 +74,11 @@ function dropsAt(worldLevel = 9) {
   return DROPS[Math.min(9, Math.max(5, worldLevel)) as keyof typeof DROPS] ?? DROPS[9]
 }
 
+/** A weekly boss claim's average drops, of its three materials together. */
+export function weeklyDrops(worldLevel?: number) {
+  return dropsAt(worldLevel).weeklyBoss
+}
+
 const BOOKS = new Set(familyOptions("book").flat())
 const WEAPON_MATERIALS = new Set(weaponFamilyOptions("weapon").flat())
 const WORLD_BOSS = new Set(familyOptions("boss").flat())

@@ -20,6 +20,8 @@ export type Builds = {
   talentBoosts: Record<string, [Talent, Talent]>
   /** Artifact main stat values by rarity and GOOD stat key, one per level from +0, in GOOD's units. */
   mainStats: Record<string, Record<string, number[]>>
+  /** The EXP an artifact takes from each level to the next, by rarity, from +0. */
+  artifactExp: Record<string, number[]>
   /** What one roll of a substat can add, by rarity and GOOD stat key, the lowest first. */
   substatRolls: Record<string, Record<string, number[]>>
   /** Base HP, ATK and DEF and the ascension stat by GOOD key, in GOOD's units. */
@@ -33,6 +35,34 @@ export type Builds = {
   /** The stats weapon passives add to the panel, by GOOD key: one value per refinement. */
   weaponBonuses: Record<string, Record<string, number[]>>
   characterBonuses: Record<string, CharacterBonus[]>
+}
+
+/** A default build of a character's, from gearPresets.json; the first one is geared by. */
+export type GearPreset = {
+  /** What a player's choice of build is saved by: never changed once released. */
+  id: string
+  /** Worn as four pieces. Not checked with `sets`, where it may name no set. */
+  set: string
+  /** The sets to pick from, two or more, each once; with `pieces` or not at all. */
+  sets?: string[]
+  /** How those are worn: four of one of them, or two each of two. */
+  pieces?: 2 | 4
+  /** What it is for: "damage" or "support", and "on-field" or "off-field". */
+  tags?: string[]
+  mains: Record<"sands" | "goblet" | "circlet", string[]>
+  /**
+   * What its pieces are picked by: the title of one of the character's miao-plugin entries, or
+   * "weights" for its stat weights. Left out for miao-plugin's own default.
+   */
+  entry?: string
+  /** The least Energy Recharge on the panel; none when left out. A reference value. */
+  erFloor?: number
+  /** Where constellations change that, the fewest first; one without erFloor asks for none. */
+  erFloorAt?: { constellation: number; erFloor?: number }[]
+  /** Its stat weights, 0 to 100 by miao-plugin's stat name; zero weights left out. */
+  weights: Record<string, number>
+  /** What sets it apart from another build of the same set. */
+  role?: string
 }
 
 /** The game's names for fight properties, to GOOD stat keys. */
@@ -107,6 +137,7 @@ export async function buildBuilds(g: Game, ids: Ids): Promise<Builds> {
   const builds: Builds = {
     talentBoosts: {},
     mainStats: mainStats(levels),
+    artifactExp: artifactExp(levels),
     substatRolls: substatRolls(substats),
     characterStats: {},
     characterCurves: curves(avatarCurves),
@@ -447,6 +478,21 @@ function substatRolls(rows: Raw[] = []): Builds["substatRolls"] {
   }
   for (const [rarity, stats] of Object.entries(table)) {
     if (Object.keys(stats).length !== 10) throw new Error(`not 10 substats at ${rarity}★`)
+  }
+  return table
+}
+
+function artifactExp(rows: Raw[] = []): Builds["artifactExp"] {
+  const table: Builds["artifactExp"] = {}
+  for (const row of rows) {
+    if (typeof row.rank !== "number") continue
+    const levels = table[row.rank] ?? []
+    // Levels count from 1, at +0.
+    levels[num(row, "level") - 1] = num(row, "exp")
+    table[row.rank] = levels
+  }
+  for (const [rarity, levels] of Object.entries(table)) {
+    if (hasGaps(levels)) throw new Error(`${rarity}★ EXP has gaps`)
   }
   return table
 }

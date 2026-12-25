@@ -77,15 +77,16 @@ export const reminders: Text["reminders"] = {
     resinReached: (n: number) => `Original Resin has reached ${n}`,
     resinReachedBody: (full: string) => `Full in about ${full}.`,
     resinFull: "Original Resin is full",
-    resinFullBody: (cap: number) => `${cap}/${cap}. It no longer regenerates once full.`,
+    resinFullBody: (cap: number) =>
+      `${cap}\u00a0/\u00a0${cap}. It no longer regenerates once full.`,
     realmReached: (n: string) => `Realm Currency has reached ${n}`,
     realmFull: "Realm Currency is full",
     realmBody: (value: string, limit: string) =>
-      `About ${value}/${limit}, estimated from Adeptal Energy.`,
+      `About ${value}\u00a0/\u00a0${limit}, estimated from Adeptal Energy.`,
     commissionsLeft: "Daily Commissions not done",
     commissionsUnclaimed: "Daily Commission reward not claimed",
     commissionsBody: (finished: number, total: number, reset: string) =>
-      `${finished}/${total} done; resets at ${reset}.`,
+      `${finished}\u00a0/\u00a0${total} done; resets at ${reset}.`,
     bossesLeft: (n: number) => `${n} weekly boss ${plural(n, "discount", "discounts")} left`,
     bossesBody: (reset: string) => `Resets ${reset}.`,
     expeditionsDone: "All expeditions complete",
@@ -104,7 +105,7 @@ export const reminders: Text["reminders"] = {
     stygianEnding: "Stygian Onslaught ends soon",
     notStartedBody: (at: string) => `Not attempted this season yet; resets ${at}.`,
     starsBody: (stars: number, max: number, at: string) =>
-      `${stars}/${max} stars this season; resets ${at}.`,
+      `${stars}\u00a0/\u00a0${max} stars this season; resets ${at}.`,
     notReadBody: (at: string) => `No record read for this season yet; resets ${at}.`,
     stygianBody: (at: string) => `Not done yet; ends ${at}.`,
     standingEnding: (name: string) => `Resetting soon: ${name}`,

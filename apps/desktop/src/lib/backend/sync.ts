@@ -31,6 +31,7 @@ export type HelperState = (typeof HELPER_STATES)[number]
 export type Server = "china" | "global"
 const PROBLEM_KINDS = [
   "declined",
+  "noAdmin",
   "launchFailed",
   "packUnavailable",
   "helperExited",
@@ -42,6 +43,7 @@ const PROBLEM_KINDS = [
   "switchedToCompatible",
   "updateFailed",
   "npcapMissing",
+  "useNpcap",
 ] as const
 export type CaptureProblem =
   | { kind: (typeof PROBLEM_KINDS)[number] }
@@ -86,14 +88,12 @@ export type Changed = { path: string[]; before: unknown; after: unknown; key: st
 export type Batch = { at: number; changes: Changed[] }
 /** A stored batch of a session, by its id. */
 export type TimelineBatch = Batch & { id: number }
-/** `grant`: the sync helper starts without the elevation prompt once allowed. */
 const CAPTURE_METHODS = ["auto", "pktmon", "compatible", "npcap"] as const
 /** How the sync helper captures; `auto` moves on its own when a PC needs it. */
 export type CaptureMethod = (typeof CAPTURE_METHODS)[number]
 export type SyncSettings = {
   autoStart: boolean
   wishAutoRead: boolean
-  grant: boolean
   captureMethod: CaptureMethod
   npcapInstalled: boolean
   /** Npcap captures only with administrator rights on this PC. */
@@ -193,7 +193,6 @@ export function parseSyncSettings(value: unknown): SyncSettings {
     isRecord(value) &&
     typeof value.autoStart === "boolean" &&
     typeof value.wishAutoRead === "boolean" &&
-    typeof value.grant === "boolean" &&
     isOneOf(CAPTURE_METHODS, value.captureMethod) &&
     typeof value.npcapInstalled === "boolean" &&
     typeof value.npcapAdminOnly === "boolean"
@@ -201,61 +200,12 @@ export function parseSyncSettings(value: unknown): SyncSettings {
     return {
       autoStart: value.autoStart,
       wishAutoRead: value.wishAutoRead,
-      grant: value.grant,
       captureMethod: value.captureMethod,
       npcapInstalled: value.npcapInstalled,
       npcapAdminOnly: value.npcapAdminOnly,
     }
   }
   throw protocolError("sync settings")
-}
-
-const GRANT_STATES = ["missing", "outdated", "ready"] as const
-/** The sync helper's task and its copy: none, from another build, or in use. */
-export type GrantState = (typeof GRANT_STATES)[number]
-/** Why starts keep asking: other files in the copy's folder, or the last try failed. */
-export type GrantFailure = { kind: "folder"; path: string } | { kind: "other" | "unprotected" }
-/** `available` is false when this Windows user cannot have the task. */
-export type SyncGrant = {
-  available: boolean
-  state: GrantState | null
-  failure: GrantFailure | null
-}
-
-function parseGrantFailure(value: unknown): GrantFailure | null {
-  if (value === null) return null
-  if (isRecord(value) && (value.kind === "other" || value.kind === "unprotected")) {
-    return { kind: value.kind }
-  }
-  if (isRecord(value) && value.kind === "folder" && typeof value.path === "string") {
-    return { kind: "folder", path: value.path }
-  }
-  throw protocolError("sync grant failure")
-}
-
-export function parseSyncGrant(value: unknown): SyncGrant {
-  if (
-    isRecord(value) &&
-    typeof value.available === "boolean" &&
-    (value.state === null || isOneOf(GRANT_STATES, value.state))
-  ) {
-    return {
-      available: value.available,
-      state: value.state,
-      failure: parseGrantFailure(value.failure),
-    }
-  }
-  throw protocolError("sync grant")
-}
-
-/** Compares the copy with this exe, which takes a moment. */
-export async function getSyncGrant() {
-  return parseSyncGrant(await call("sync_grant"))
-}
-
-/** Off removes the task and the copy, asking for elevation once. */
-export async function setSyncGrant(on: boolean) {
-  await call("set_sync_grant", { on })
 }
 
 export async function getCaptureStatus() {

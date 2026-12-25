@@ -14,7 +14,7 @@ use crate::capture::service::GAME_PROCESSES;
 use crate::snapshots::Storage;
 use crate::win::{self, ElevateError, capture::Running};
 
-pub mod grant;
+mod start;
 
 const KEY: &str = "game-launcher";
 const CHANGED: &str = "launcher-changed";
@@ -507,7 +507,7 @@ pub async fn launch_game(app: AppHandle, client: Client) -> Result<LaunchOutcome
                 win::capture::find_processes(&GAME_PROCESSES, &mut Vec::new())
                     .map(|ps| !ps.is_empty())
             },
-            || grant::launch(&app, &prefs, client, path, owner(&app)),
+            || start::launch(client, path, owner(&app)),
             win::starward::available,
             win::starward::send_playtime,
         )

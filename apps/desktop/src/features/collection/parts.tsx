@@ -58,12 +58,12 @@ export function PageHead({ title, extra, line, back, children }: HeadProps) {
   )
 }
 
-/** Collection progress as "done/total". */
+/** Collection progress as "done / total". */
 export function progressText(done: number, total: number) {
-  return `${formatNumber(done)}/${formatNumber(total)}`
+  return `${formatNumber(done)} / ${formatNumber(total)}`
 }
 
-/** A filter chip's "done/total", green when all are done. */
+/** A filter chip's "done / total", green when all are done. */
 export function ChipCount({
   done,
   total,

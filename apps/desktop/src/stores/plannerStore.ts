@@ -18,7 +18,6 @@ type PlannerState = {
   error: string | null
   saveError: string | null
   load: (uid: number) => Promise<void>
-  invalidate: () => void
   /** The account `uid` was deleted. */
   forget: (uid: number) => void
   change: (edit: (plan: Plan) => Plan) => void
@@ -44,12 +43,10 @@ export const usePlannerStore = create<PlannerState>((set, get) => ({
       set({ status: "failed", error: toBackendError(error).message })
     }
   },
-  invalidate() {
+  forget(uid) {
+    if (get().uid !== uid) return
     loading++
     set({ uid: null, status: "idle", saveError: null })
-  },
-  forget(uid) {
-    if (get().uid === uid) get().invalidate()
   },
   change(edit) {
     const { uid, plan, status } = get()
@@ -72,14 +69,3 @@ export const usePlannerStore = create<PlannerState>((set, get) => ({
 
 let saving: Promise<void> = Promise.resolve()
 let loading = 0
-
-/** Imports and editor saves both write the same per-account plan. */
-export function afterPlannerSaves<T>(run: () => Promise<T>): Promise<T> {
-  const result = saving.then(run)
-  // The next save only waits for this one; its failure is the caller's.
-  saving = result.then(
-    () => {},
-    () => {},
-  )
-  return result
-}

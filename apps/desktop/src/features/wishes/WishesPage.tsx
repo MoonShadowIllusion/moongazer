@@ -137,7 +137,7 @@ export function WishesPage() {
         render={shown => (
           <>
             {hasUnknownRanks && (shown === "records" || shown === "predict") && (
-              <Notice tone="warn" title={text.hutao.rankWarning} />
+              <Notice tone="warn" title={t.rankWarning} />
             )}
             {shown === "records" && ready && !hasRecords && uid !== null && (
               <>

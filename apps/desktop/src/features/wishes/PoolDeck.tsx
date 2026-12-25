@@ -172,7 +172,7 @@ export function PoolDeck({ cards, onFull, tools }: Props) {
                 <FilterChip
                   pressed={inView}
                   onPress={() => show(index)}
-                  selected="text-(--accent-text) before:border-transparent before:bg-(--accent-soft)"
+                  selected="text-(--accent-text) before:border-accent before:bg-(--accent-soft)"
                 >
                   {card.name}
                 </FilterChip>

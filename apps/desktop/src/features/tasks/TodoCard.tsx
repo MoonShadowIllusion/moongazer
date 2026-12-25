@@ -69,6 +69,7 @@ export function TodoCard({ board, uid, now, bell }: Props) {
         lead={<Tabs idBase={tabs} tab={tab} counts={tabCounts(shown)} onChange={setTab} />}
       >
         <CheckboxField
+          size="s"
           checked={prefs.hideDone}
           label={t.hideDone}
           onChange={hideDone => {

@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Capybara_sea
+
+blank_issues_enabled: false
+contact_links:
+  - name: QQ 频道“望月” / QQ channel
+    url: https://pd.qq.com/s/0ed4duqwl5
+    about: 使用问题可在 QQ 频道提问，频道号 pd68494360。/ Ask usage questions in the QQ channel (in Chinese).
+  - name: QQ 群 / QQ group
+    url: https://qm.qq.com/q/knbjLmXja0
+    about: QQ 群 90376195，交流游戏内容和使用方法。/ QQ group 90376195 (in Chinese).
+  - name: 使用说明与常见问题 / How to use and FAQ
+    url: https://github.com/Moongazer-Project/Moongazer#%E4%BD%BF%E7%94%A8%E6%96%B9%E6%B3%95
+    about: README 中的使用方法、首次使用和常见问题。/ How it works, first use and the FAQ; in English, see README.en.md.

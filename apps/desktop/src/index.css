@@ -431,6 +431,12 @@ body,
 #root {
   height: 100%;
 }
+/* Only the app shell scrolls. A popover still fading out past the window's
+   bottom would otherwise give the window a scrollbar for a moment, which
+   squeezes everything, the title bar's buttons too. */
+html {
+  overflow: hidden;
+}
 
 /*
  * The UI font: Sarasa UI SC for Chinese and English (SIL OFL 1.1, unmodified; `cargo xtask

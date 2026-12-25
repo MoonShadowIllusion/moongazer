@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { AlertDialog, Button, toast } from "@heroui/react"
-import { CircleCheck, Share2 } from "lucide-react"
+import { Check, CircleCheck, Copy, Share2 } from "lucide-react"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { CheckboxField } from "@/components/CheckboxField"
 import { notice } from "@/components/noticeToast"
@@ -27,6 +27,8 @@ import { drawShare, loadShareImages, type ShareImages } from "./shareImage"
 import { RECENT } from "./shareList"
 
 const t = text.wishes.share
+
+const COPIED_MS = 1500
 
 let savedToast: string | undefined
 
@@ -105,6 +107,7 @@ function ShareForm({ uid, records, ugc, onClose }: Omit<Props, "open">) {
   const [theme, setTheme] = useState(() => looksOf(useAppearanceStore.getState().theme))
   const [images, setImages] = useState<ShareImages | null>(null)
   const [busy, setBusy] = useState(false)
+  const [copied, setCopied] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const { handlers, dragging } = useDragScroll<HTMLDivElement>()
@@ -125,6 +128,11 @@ function ShareForm({ uid, records, ugc, onClose }: Omit<Props, "open">) {
     }
   }, [cards])
   useEffect(closeSavedToast, [])
+  useEffect(() => {
+    if (!copied) return
+    const timer = setTimeout(() => setCopied(false), COPIED_MS)
+    return () => clearTimeout(timer)
+  }, [copied])
   const ready = images !== null && shown.length > 0
   useEffect(() => {
     if (!canvas.current || !images || shown.length === 0) return
@@ -154,7 +162,10 @@ function ShareForm({ uid, records, ugc, onClose }: Omit<Props, "open">) {
     setError(null)
     try {
       const date = formatDate(Date.now()).replaceAll("-", "")
-      const path = await saveShareImage(await pngOf(canvas.current), t.fileName(date))
+      const path = await saveShareImage(
+        await base64Of(await pngOf(canvas.current)),
+        t.fileName(date),
+      )
       if (path === null) return
       closeSavedToast()
       savedToast = notice(CircleCheck, "success", t.saved, path.split(/[\\/]/).at(-1) ?? path, [
@@ -166,6 +177,22 @@ function ShareForm({ uid, records, ugc, onClose }: Omit<Props, "open">) {
       onClose()
     } catch (e) {
       setError(text.withReason(t.failed, toBackendError(e).message))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const copy = async () => {
+    if (!canvas.current || busy) return
+    setBusy(true)
+    setError(null)
+    try {
+      // The promise, not its result: a long picture could outlast the press the browser asks for.
+      const item = new ClipboardItem({ "image/png": pngOf(canvas.current) })
+      await navigator.clipboard.write([item])
+      setCopied(true)
+    } catch (e) {
+      setError(text.withReason(t.copyFailed, toBackendError(e).message))
     } finally {
       setBusy(false)
     }
@@ -248,6 +275,17 @@ function ShareForm({ uid, records, ugc, onClose }: Omit<Props, "open">) {
         <Button slot="close" variant="tertiary">
           {t.cancel}
         </Button>
+        {/* Not disabled while busy: that would drop the focus out of the dialog, and Esc with it. */}
+        <Button variant="outline" isDisabled={!ready} onPress={() => void copy()}>
+          <span className="mg-swap size-[15px]">
+            <Copy aria-hidden className={cn("size-full", !copied && "is-shown")} />
+            <Check aria-hidden className={cn("size-full text-(--ok)", copied && "is-shown")} />
+          </span>
+          {t.copy}
+        </Button>
+        <span aria-live="polite" className="sr-only">
+          {copied ? t.copied : ""}
+        </span>
         <Button isDisabled={!ready || busy} onPress={() => void save()}>
           {t.save}
         </Button>
@@ -256,12 +294,16 @@ function ShareForm({ uid, records, ugc, onClose }: Omit<Props, "open">) {
   )
 }
 
-/** The canvas as a PNG in base64. */
+/** The canvas as a PNG. */
 async function pngOf(canvas: HTMLCanvasElement) {
   const blob = await new Promise<Blob | null>(resolve => {
     canvas.toBlob(resolve, "image/png")
   })
   if (!blob) throw new Error(t.notDrawn)
+  return blob
+}
+
+function base64Of(blob: Blob) {
   return new Promise<string>((resolve, reject) => {
     const reader = new FileReader()
     reader.onload = () => resolve(String(reader.result).replace(/^[^,]*,/, ""))

@@ -29,6 +29,7 @@ import { cardInfos } from "./cardInfo"
 import { characterChanges } from "./changes"
 import { DetailHeader } from "./DetailHeader"
 import { comparedAccount, detailOrder, neighbors } from "./detail"
+import { useFriendships } from "./friendship"
 import { InfoCard } from "./InfoCard"
 import { shownSet } from "./order"
 import { PlanButton } from "./PlanButton"
@@ -105,6 +106,7 @@ function Detail({ account, uid, character, previous }: Props) {
   const { key } = character
   const gear = useGear()
   const infos = useMemo(() => cardInfos(account, gear), [account, gear])
+  const friendships = useFriendships(account)
   const set = shownSet(infos, picked)
   const order = detailOrder(account.characters, { element, rarity, set, query, sort }, infos, key)
   const wielder = wielderKey(key)
@@ -128,7 +130,11 @@ function Detail({ account, uid, character, previous }: Props) {
             page's entrance styles. Those move the glass panels themselves:
             opacity on an ancestor would cut them off from the glow behind. */}
         <div key={key} className="flex min-w-0 flex-[999_1_560px] flex-col gap-4">
-          <InfoCard character={character} info={account.characterInfo.get(key)} />
+          <InfoCard
+            character={character}
+            info={account.characterInfo.get(key)}
+            friendship={friendships.get(key)}
+          />
           <div className="flex flex-wrap items-center gap-3">
             <Segmented
               mode="tab"
@@ -139,12 +145,12 @@ function Detail({ account, uid, character, previous }: Props) {
               onPick={useCharacterListStore.getState().setDetailView}
             />
             <div className="ml-auto flex flex-wrap items-center gap-2">
-              {artifacts.length > 0 && (
+              {marks && artifacts.length > 0 && (
                 <Button
                   variant="tertiary"
                   size="sm"
                   onPress={() => {
-                    useGearViewStore.getState().setView("team")
+                    useGearViewStore.getState().showSolo(key)
                     navigate("gear")
                   }}
                 >

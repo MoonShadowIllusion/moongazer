@@ -11,6 +11,7 @@ repository.workspace = true
 publish.workspace = true
 
 [build-dependencies]
+serde_json.workspace = true
 tauri-build.workspace = true
 
 [features]
@@ -24,12 +25,10 @@ anyhow.workspace = true
 base64.workspace = true
 chrono = { version = "0.4", default-features = false, features = ["std"] }
 flate2.workspace = true
-getrandom = "0.4"
 log.workspace = true
 prost.workspace = true
 reqwest.workspace = true
 rustls.workspace = true
-rusqlite.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 sha2.workspace = true
@@ -49,7 +48,6 @@ tokio = { workspace = true, features = ["time"] }
 tracing.workspace = true
 tracing-appender.workspace = true
 tracing-subscriber.workspace = true
-url = "2"
 # Unpacks the portable zip on update; reading Deflated entries is enough.
 zip = { workspace = true, features = ["deflate-flate2-zlib-rs"] }
 
@@ -63,11 +61,19 @@ libc = "0.2"
 pktmon.workspace = true
 socket2.workspace = true
 webview2-com.workspace = true
-windows.workspace = true
+windows = { workspace = true, features = [
+    "Win32_Foundation",
+    "Win32_System_Com",
+    "Win32_System_Ole",
+    "Win32_System_Variant",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
 winreg = "0.56"
 windows-sys = { workspace = true, features = [
     "Wdk_System_SystemInformation",
     "Win32_Foundation",
+    "Win32_Graphics_Gdi",
     "Win32_Security",
     "Win32_Security_Authorization",
     "Win32_Security_Credentials",
@@ -76,6 +82,7 @@ windows-sys = { workspace = true, features = [
     "Win32_Security_Cryptography_Sip",
     "Win32_Security_WinTrust",
     "Win32_Storage_FileSystem",
+    "Win32_System_DataExchange",
     "Win32_System_IO",
     "Win32_System_LibraryLoader",
     "Win32_System_Pipes",
@@ -83,6 +90,7 @@ windows-sys = { workspace = true, features = [
     "Win32_System_SystemInformation",
     "Win32_System_Threading",
     "Win32_System_WindowsProgramming",
+    "Win32_UI_Input_KeyboardAndMouse",
     "Win32_UI_Shell",
 ] }
 

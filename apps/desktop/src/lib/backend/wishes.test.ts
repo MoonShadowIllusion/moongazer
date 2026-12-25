@@ -11,22 +11,26 @@ describe("stored wishes", () => {
         records: [
           ["9007199254740993", 301, 11301, 1000, ""],
           ["9007199254740994", 200, 11301, 3000, ""],
+          ["9007199254740995", 200, 11301, 4000, ""],
         ],
         live: [
           [301, 11301, 2000, 0, true],
           [301, 13303, 2000, 1, true],
         ],
         radiance: ["9007199254740993"],
+        marked: ["9007199254740994"],
+        unmarked: ["9007199254740995"],
         readAt: null,
       }),
     )
     expect(stored.records.map(r => [r.itemId, r.time, r.live, r.radiance])).toEqual([
-      [11301, 1000, undefined, true],
-      [11301, 2000, true, true],
-      [13303, 2000, true, true],
-      [11301, 3000, undefined, undefined],
+      [11301, 1000, undefined, "game"],
+      [11301, 2000, true, "game"],
+      [13303, 2000, true, "game"],
+      [11301, 3000, undefined, "marked"],
+      [11301, 4000, undefined, "unmarked"],
     ])
-    expect(new Set(stored.records.map(r => r.id)).size).toBe(4)
+    expect(new Set(stored.records.map(r => r.id)).size).toBe(5)
   })
 
   it("refuses a malformed one", () => {

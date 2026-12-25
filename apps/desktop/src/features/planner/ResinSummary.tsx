@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { CircleHelp } from "lucide-react"
+import { MarkedText, plainText } from "@/components/MarkedText"
 import { Tip } from "@/components/Tip"
 import type { Account } from "@/domain/account"
 import { materialData } from "@/domain/names"
@@ -13,6 +14,7 @@ import {
   resinDays,
   resinStock,
   sourceGroup,
+  weeklyDrops,
 } from "@/domain/resinEstimate"
 import { text } from "@/i18n"
 import { ResinAmount } from "./ResinAmount"
@@ -42,12 +44,20 @@ export const OPTION_NAMES: Record<ResinOption, string> = {
 const KEPT = ["FragileResin", "TransientResin"]
 
 /** How the estimate is worked out and what it leaves out, a line each. */
-function howLines(account: Account, { resinSkips = [] }: Pick<Plan, "resinSkips">) {
+function howLines(
+  account: Account,
+  { convert, resinSkips = [] }: Pick<Plan, "convert" | "resinSkips">,
+  estimate: ResinEstimate,
+) {
   const { how } = t.resin
   const kept = KEPT.map(key => ({ key, count: account.materials.get(key) ?? 0 })).filter(
     item => item.count > 0,
   )
-  const lines = [how.drops(account.player?.wl), how.days, how.excluded, how.cards]
+  const lines = [how.drops(account.player?.wl), how.days]
+  if (!convert?.includes("weekly") && estimate.rows.some(row => row.source === "weeklyBoss")) {
+    lines.push(...how.weekly(weeklyDrops(account.player?.wl)))
+  }
+  lines.push(how.excluded, how.ignored, how.cards)
   if (resinSkips.length > 0) {
     lines.push(how.skipped(resinSkips.map(option => OPTION_NAMES[option]).join(t.listSeparator)))
   }
@@ -61,7 +71,7 @@ function howLines(account: Account, { resinSkips = [] }: Pick<Plan, "resinSkips"
 
 export type ResinTotalProps = {
   account: Account
-  plan: Pick<Plan, "resinSkips">
+  plan: Pick<Plan, "convert" | "resinSkips">
   estimate: ResinEstimate
   now: number
 }
@@ -73,7 +83,7 @@ export type ResinTotalProps = {
 export function ResinTotal({ account, plan, estimate, now }: ResinTotalProps) {
   if (estimate.rows.length === 0) return null
   const { days, weeks } = resinDays(estimate, now, resinStock(account, now))
-  const how = howLines(account, plan)
+  const how = howLines(account, plan, estimate)
   return (
     <p data-glide className="tabular flex flex-wrap items-baseline gap-x-2">
       <span className="font-semibold text-[16px]">
@@ -82,11 +92,15 @@ export function ResinTotal({ account, plan, estimate, now }: ResinTotalProps) {
       <span className="inline-flex items-center gap-1 text-[12px] text-muted">
         {t.resin.days(days, weeks)}
         <Tip
-          content={how.map(line => <span key={line}>{line}</span>)}
+          content={how.map(line => (
+            <span key={plainText(line)}>
+              <MarkedText text={line} />
+            </span>
+          ))}
           className="flex items-center"
           tabIndex={0}
         >
-          <CircleHelp aria-label={how.join(" ")} size={13} />
+          <CircleHelp aria-label={how.map(plainText).join(" ")} size={13} />
         </Tip>
       </span>
     </p>

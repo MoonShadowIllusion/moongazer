@@ -11,7 +11,6 @@ import { ImportButton } from "@/features/overview/ImportButton"
 import {
   AutoStartRow,
   CloseWindowRow,
-  GrantRow,
   IconPrefetchRow,
   LanguageRow,
   NotifyRow,
@@ -191,7 +190,6 @@ function Sync() {
           )
         )}
       </div>
-      {WINDOWS && <GrantRow />}
       <AutoStartRow />
     </>
   )

@@ -245,8 +245,11 @@ function Name({ info }: { info: RecipeInfo }) {
         label={info.name}
         className={cn("size-8 rounded-[6px] text-[13px]", iconTone(info.rarity))}
       />
-      <span className="font-normal">{info.name}</span>
-      <RarityChip rarity={info.rarity} />
+      {/* In the text, so that they stay after a name of two lines. */}
+      <span className="font-normal">
+        {info.name}
+        <RarityChip rarity={info.rarity} className="ml-2" />
+      </span>
     </Tip>
   )
 }

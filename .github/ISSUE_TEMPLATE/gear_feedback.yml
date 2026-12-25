@@ -1,0 +1,80 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Capybara_sea
+
+name: 配装反馈 / Optimizer feedback
+description: 配装的推荐结果、游戏内换装与加解锁、定位胚子等问题和建议 / Problems and suggestions for the optimizer, including in-game equipping, locking and finding artifacts
+labels: ["area:gear", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        配装为实验性功能，评分和推荐结果仅供参考。每个 issue 只写一个角色或一个问题。可使用中文或英文。
+
+        **请勿粘贴 UID、账号导出文件或祈愿记录链接。截图中如有 UID 和昵称，请先遮住。**
+
+        The optimizer is in beta; its scores and suggestions are for reference. Write about one character or one problem in each issue. Write in Chinese or English.
+
+        **Do not paste your UID, account export files or wish history links. Cover the UID and nickname in screenshots.**
+  - type: dropdown
+    id: kind
+    attributes:
+      label: 反馈类型 / Kind of feedback
+      options:
+        - 推荐结果不合理 / The suggestion looks wrong
+        - 游戏内操作出错（换装、加解锁、定位胚子）/ An in-game action failed (equipping, locking, finding an artifact)
+        - 界面或操作不便 / The page is hard to use
+        - 其他建议 / Other suggestion
+    validations:
+      required: true
+  - type: input
+    id: character
+    attributes:
+      label: 角色 / Character
+      description: 涉及多个角色时用逗号分隔；与角色无关可写“无”。/ Separate several with commas; write "None" if no character is involved.
+    validations:
+      required: true
+  - type: textarea
+    id: where
+    attributes:
+      label: 所在页面和步骤 / Page and steps
+      description: |
+        配装的哪一页（角色配装、优先级、胚子、评估、方案），做了什么操作。
+        Which optimizer view (Characters, Priority, Worth leveling, Value, Builds) and what you did.
+    validations:
+      required: true
+  - type: textarea
+    id: suggested
+    attributes:
+      label: 望月推荐了什么 / What Moongazer suggested
+      description: |
+        套装、主词条、评分或换装方案等。
+        The sets, main stats, scores or swaps it suggested.
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期望结果 / What you expected
+      description: |
+        期望的推荐或结果，以及原因（如参考的攻略或计算工具）。
+        The suggestion or result you expected, and why (for example, the guide or calculator you followed).
+  - type: textarea
+    id: message
+    attributes:
+      label: 游戏内操作的提示（选填）/ Message from an in-game action (optional)
+      description: |
+        换装、加解锁或定位胚子中途停止时，望月显示的提示，请照原文填写，并写明停在哪个角色或哪件圣遗物。
+        If equipping, locking or finding an artifact stopped, copy the message Moongazer showed exactly, and say which character or artifact it stopped at.
+  - type: input
+    id: version
+    attributes:
+      label: 望月版本 / Moongazer version
+      description: 见“关于”页的“版本”。/ See "Version" on the About page.
+      placeholder: "0.8.0"
+    validations:
+      required: true
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: 截图（选填）/ Screenshots (optional)
+      description: |
+        配装页面或游戏内的截图，可直接拖入此处。游戏内操作出错时，可附上“关于”页“打开日志文件夹”中当天的日志文件。
+        Screenshots of the optimizer or the game; drag them here. If an in-game action failed, you can also attach that day's log file from "Open log folder" on the About page.

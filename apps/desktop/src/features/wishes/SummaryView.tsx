@@ -6,7 +6,6 @@ import { EmptyState } from "@/components/EmptyState"
 import { GameIcon } from "@/components/GameIcon"
 import { iconTone } from "@/components/RarityChip"
 import { Segmented } from "@/components/Segmented"
-import { Tag } from "@/components/Tag"
 import { useTip } from "@/components/Tip"
 import {
   bannerOf,
@@ -19,7 +18,7 @@ import {
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
 import { formatDate, formatNumber, formatTimeWithSeconds } from "@/lib/format"
-import { itemView, TAG_TONES } from "./items"
+import { itemView } from "./items"
 import { SummaryPulls } from "./SummaryPulls"
 
 const t = text.wishes.summary
@@ -146,8 +145,8 @@ function PullsTip({ name, pulls }: { name: string; pulls: readonly Pull[] }) {
   return (
     <span className="flex flex-col gap-0.5">
       <span className="font-normal">{name}</span>
-      {/* Columns line up across the rows: time, banner, pity, tag. */}
-      <span className="grid grid-cols-[auto_auto_auto_auto] items-center gap-x-2 gap-y-0.5 text-[12px] tabular">
+      {/* Columns line up across the rows: time, banner, pity. */}
+      <span className="grid grid-cols-[auto_auto_auto] items-center gap-x-2 gap-y-0.5 text-[12px] tabular">
         {pulls.slice(0, SHOWN).map(pull => (
           <Fragment key={pull.id}>
             <span className="text-muted">
@@ -155,13 +154,6 @@ function PullsTip({ name, pulls }: { name: string; pulls: readonly Pull[] }) {
             </span>
             <span>{bannerOf(pull)?.name || text.wishes.pools[pull.pool]}</span>
             <span className="text-right">{pull.rank >= 4 && t.pity(pull.pity)}</span>
-            <span>
-              {pull.tag === "lost" && (
-                <Tag small {...TAG_TONES.lost}>
-                  {text.wishes.tags.lost}
-                </Tag>
-              )}
-            </span>
           </Fragment>
         ))}
       </span>

@@ -54,7 +54,9 @@ export type WishReadEnd = {
   unasked?: boolean
 }
 
-const RADIANCE = { radiance: true } as const
+const BY_GAME = { radiance: "game" } as const
+const MARKED = { radiance: "marked" } as const
+const UNMARKED = { radiance: "unmarked" } as const
 
 export function parseStoredWishes(text: unknown): StoredWishes {
   if (typeof text !== "string") throw protocolError("wish records")
@@ -68,6 +70,8 @@ export function parseStoredWishes(text: unknown): StoredWishes {
     throw protocolError("wish records")
   }
   const radiance = new Set(Array.isArray(value.radiance) ? value.radiance : [])
+  const marked = new Set(Array.isArray(value.marked) ? value.marked : [])
+  const unmarked = new Set(Array.isArray(value.unmarked) ? value.unmarked : [])
   const records = value.records.map((row): StoredWish => {
     if (!Array.isArray(row)) throw protocolError("wish record")
     const [id, gachaType, itemId, time, name] = row
@@ -80,7 +84,14 @@ export function parseStoredWishes(text: unknown): StoredWishes {
     ) {
       throw protocolError("wish record")
     }
-    return { id, gachaType, itemId, time, name, ...(radiance.has(id) && RADIANCE) }
+    const mark = radiance.has(id)
+      ? BY_GAME
+      : marked.has(id)
+        ? MARKED
+        : unmarked.has(id)
+          ? UNMARKED
+          : undefined
+    return { id, gachaType, itemId, time, name, ...mark }
   })
   const live = (Array.isArray(value.live) ? value.live : []).map((row): StoredWish => {
     if (!Array.isArray(row)) throw protocolError("live wish")
@@ -95,7 +106,7 @@ export function parseStoredWishes(text: unknown): StoredWishes {
       throw protocolError("live wish")
     }
     const id = `live:${gachaType}:${time}:${place}`
-    return { id, gachaType, itemId, time, name: "", live: true, ...(radiant && RADIANCE) }
+    return { id, gachaType, itemId, time, name: "", live: true, ...(radiant && BY_GAME) }
   })
   const ugc = (Array.isArray(value.ugc) ? value.ugc : []).map(row => {
     if (!Array.isArray(row)) throw protocolError("wish record")
@@ -237,6 +248,16 @@ export async function deleteWishArchive(
   const result = await call("delete_wish_archive", { uid, ordinary, ugc })
   if (result === "deleted" || result === "changed" || result === "reading") return result
   throw protocolError("deleted wish archive")
+}
+
+/**
+ * Sets the user's word on the account's record `id`: won by Capturing Radiance
+ * or not; null takes it back. Whether the record took it (not one the game marked).
+ */
+export async function markRadiance(uid: number, id: string, radiant: boolean | null) {
+  const changed = await call("mark_radiance", { uid, id, radiant })
+  if (typeof changed !== "boolean") throw protocolError("radiance mark")
+  return changed
 }
 
 /** Moves the account's records `ids` from the character event's first banner (301) to its second (400). */

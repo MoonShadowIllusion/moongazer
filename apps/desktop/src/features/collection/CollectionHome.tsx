@@ -133,7 +133,7 @@ export function CollectionHome() {
               questKinds
                 .map(
                   k =>
-                    `${text.questPage.short[k.kind]} ${text.questPage.progress(k.done, k.total)}`,
+                    `${text.questPage.short[k.kind]}\u00a0${text.questPage.progress(k.done, k.total)}`,
                 )
                 .join(" · ")
             }

@@ -3,6 +3,7 @@
 // Changes copyright (c) 2026 Capybara_sea
 // Modified from resources/meta-gs/character/*/artis.js of
 // https://github.com/yoimiya-kokomi/miao-plugin at af93a8fe6d1aa1c1b74efa7ee94c6832068d8178.
+// Danica's is from the same place at e7fa3fef6d102775e63d7824dfdaf0fef70ebe91.
 // See THIRD_PARTY_NOTICES.md.
 
 /** miao-plugin's rules for particular characters: how their gear and constellation change the stat weights. */
@@ -141,6 +142,10 @@ const rules: Record<string, Rule> = {
     worn.fours.has(SUPERCONDUCT)
       ? withWeapon("StaffOfTheScarletSands", { atk: 50 })(own, worn)
       : undefined,
+  ),
+  Danica: all(
+    fromConstellation(1, { recharge: 50 }),
+    forDamage({ cpct: 100, cdmg: 100, mastery: 60 }),
   ),
   Dahlia: forDamage({ ...DAMAGE, atk: 75 }),
   Dehya: (_, { stats, mains }) => {

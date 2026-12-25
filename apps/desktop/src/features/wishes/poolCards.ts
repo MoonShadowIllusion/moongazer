@@ -19,6 +19,10 @@ import {
   type PoolSummary,
   type Pull,
   pullsByPool,
+  type RadianceEdit,
+  type RadianceLock,
+  radianceEdit,
+  radianceLock,
   summarizeAll,
   type Tag,
   type WishRecord,
@@ -45,6 +49,11 @@ export type CardPull = {
   tag?: Tag
   /** The version of the banner it came on; Genshin Impact's only. */
   version?: string
+  radiance?: WishRecord["radiance"]
+  /** What the user may change about its Capturing Radiance. */
+  edit?: RadianceEdit
+  /** Why its Capturing Radiance cannot be changed, for its tip. */
+  lock?: RadianceLock
 }
 
 /** What one pool's card shows: the pity, its state, the numbers and the pulls. */
@@ -112,6 +121,9 @@ function genshinPull(pull: Pull): CardPull {
     pity: pull.pity,
     tag: pull.tag,
     version: pull.rank >= 4 ? bannerOf(pull)?.version : undefined,
+    radiance: pull.radiance,
+    edit: radianceEdit(pull),
+    lock: radianceLock(pull),
   }
 }
 

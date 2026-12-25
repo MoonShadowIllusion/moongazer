@@ -64,7 +64,7 @@ export const questPage: Text["questPage"] = {
     string,
     string
   >,
-  progress: (done: number, total: number) => `${n(done)}/${n(total)}`,
+  progress: (done: number, total: number) => `${n(done)}\u00a0/\u00a0${n(total)}`,
   endings: (claimed: number, total: number) => `Hangout endings ${n(claimed)} / ${n(total)}`,
   notRead: "Quests were not read in this snapshot.",
   kindLabel: "Quest type",
@@ -134,7 +134,7 @@ export const furnishingPage: Text["furnishingPage"] = {
   wholeLine: (craftable: number) =>
     `${counted(craftable, "more set")} can be completed by crafting`,
   wholeMissing: "Inventory counts not read",
-  primogems: "Companion Primogems left",
+  primogems: "Primogems left",
   primogemsLine: (claimed: number, total: number) => `Claimed ${n(claimed)} / ${n(total)}`,
   needNote: filter =>
     `${{ all: "All sets are counted.", notLearned: "Only sets with blueprints not learned are counted.", claimable: "Only sets with rewards left to claim are counted." }[filter]} When several sets need the same furnishing, the set that needs the most is counted (it can be taken down after claiming and used for the next set).`,
@@ -218,9 +218,7 @@ export const furnishingCodexPage: Text["furnishingCodexPage"] = {
   notRead: "Furnishing blueprints and inventory furnishings were not read in this snapshot.",
   categories: "Category",
   allCategories: (learned, total) =>
-    learned === undefined
-      ? "All categories"
-      : `All categories · ${n(learned)} / ${n(total)} blueprints learned`,
+    learned === undefined ? "All categories" : `All categories · ${n(learned)} / ${n(total)}`,
   noBlueprint: "No blueprint",
   search: "Search furnishings",
   rarity: "Rarity",
@@ -254,12 +252,11 @@ export const furnishingCodexPage: Text["furnishingCodexPage"] = {
 export const fishingPage: Text["fishingPage"] = {
   title: "Fishing Exchange",
   done: "Exchanged",
-  ready: "Available",
+  readyCount: (count: number) => `${counted(count, "item")} available`,
   readyLine: "Each item is counted alone, without setting aside the fish others need",
-  items: "items",
   notRead: "Fishing exchanges were not read in this snapshot.",
   someNotRead: (count: number) =>
-    `Whether ${counted(count, "item")} ${count === 1 ? "was" : "were"} exchanged was not read in this snapshot; the fish still needed leave ${count === 1 ? "it" : "them"} out.`,
+    `Whether ${counted(count, "item")} ${count === 1 ? "was" : "were"} exchanged was not read in this snapshot, so ${count === 1 ? "it is" : "they are"} not counted under ${quoted("Fish still needed")}.`,
   fish: "Fish still needed",
   fishNote: "For all items not exchanged",
   allRegions: "All",
@@ -348,7 +345,7 @@ export const cookingPage: Text["cookingPage"] = {
     notHad: "Not obtained",
     notOwned: "Character not owned",
   },
-  level: (level: number, most: number) => `${level}/${most}`,
+  level: (level: number, most: number) => `${level}\u00a0/\u00a0${most}`,
   ingredients: "Ingredients",
   ingredient: (name: string, count: number) => `${name} ×${count}`,
   autoCook: (most: number) => `Can be cooked automatically at Proficiency ${most}`,
@@ -534,7 +531,7 @@ export const anecdotePage: Text["anecdotePage"] = {
   dailyDone: (days: number) => `${counted(days, "day")} so far`,
   pairTotal: (name: string, total: number) => `${total} in total with ${quoted(name)}`,
   repeatDays: (days: number, done: number) =>
-    `Over ${n(days)} days · ${Math.min(done, days)}/${days}`,
+    `Over ${n(days)} days · ${Math.min(done, days)}\u00a0/\u00a0${days}`,
   needsLauma: "Requires Lauma",
   absent: "Does not appear without Lauma; not counted in the total",
   hiddenLine: "Hidden anecdote: appears by chance, cannot be wished for, at most 1 per day",

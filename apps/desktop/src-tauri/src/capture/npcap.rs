@@ -109,8 +109,7 @@ fn install(file: &Path, owner: Option<isize>, app: &AppHandle) -> Result<(), Npc
 
 #[tauri::command]
 pub fn open_npcap_page() -> Result<(), NpcapError> {
-    tauri_plugin_opener::open_url(DOWNLOAD_PAGE, None::<&str>)
-        .map_err(|err| NpcapError::Failed(err.to_string()))
+    crate::shell::open_url(DOWNLOAD_PAGE).map_err(|err| NpcapError::Failed(err.to_string()))
 }
 
 /// Whether Npcap is installed now; when it is, a failed capture retries.

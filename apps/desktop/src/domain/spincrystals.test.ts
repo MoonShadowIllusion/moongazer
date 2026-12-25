@@ -14,6 +14,16 @@ const [a, b] = SPINCRYSTALS
 if (!a || !b) throw new Error("the bundled table has no spincrystals")
 
 describe("spincrystalView", () => {
+  it("joins public locations locally without changing ownership", () => {
+    const account = parseAccount({ format: "GOOD", materials: { [b.key]: 1 } })
+    const plain = spincrystalView(account)
+    const linked = spincrystalView(account, { [b.id]: [17, 23], 999999999: [1] })
+    expect(linked.rows.length).toBe(plain.rows.length)
+    expect(linked.bag).toBe(plain.bag)
+    expect(linked.rows.find(row => row.info.id === b.id)?.markers).toEqual([17, 23])
+    expect(linked.rows.find(row => row.info.id === a.id)?.markers).toEqual([])
+  })
+
   it("has the game's 214, each in an area", () => {
     expect(SPINCRYSTALS.length).toBeGreaterThanOrEqual(214)
     const areas = new Set(SPINCRYSTAL_AREAS.map(x => x.id))

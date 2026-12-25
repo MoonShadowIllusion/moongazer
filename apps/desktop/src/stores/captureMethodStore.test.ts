@@ -13,7 +13,6 @@ vi.mock("@/lib/backend/sync", () => ({
 const settings = {
   autoStart: false,
   wishAutoRead: false,
-  grant: true,
   captureMethod: "npcap",
   npcapInstalled: true,
   npcapAdminOnly: false,

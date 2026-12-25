@@ -8,19 +8,20 @@ import { EmptyState } from "@/components/EmptyState"
 import { Tip } from "@/components/Tip"
 import type { Account } from "@/domain/account"
 import { type GearData, TIER_COUNT } from "@/domain/gear"
+import { heldPins } from "@/domain/gearPins"
 import { gearable } from "@/domain/gearTeam"
 import { COLUMNS, columnOf, dropInTier, placeInTier, stepInTier, tierOf } from "@/domain/gearTiers"
 import { characterData } from "@/domain/names"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
 import { useGearStore } from "@/stores/gearStore"
-import { Face } from "./Face"
+import { useGearViewStore } from "@/stores/gearViewStore"
+import { BoardFace } from "./BoardFace"
 import { TIER_TONES } from "./tiers"
+import { unownedKeys } from "./unowned"
 import { type BoardDrop, POOL, useBoardDrag } from "./useBoardDrag"
 
 const t = text.gear.priority
-/** Two faces fit a column side by side in the narrowest window. */
-const FACE = "size-9 text-[13px] min-[1180px]:size-10 min-[1180px]:text-[14px]"
 const CELL = "flex min-h-[58px] flex-wrap content-start gap-1 border-(--separator) border-l p-1.5"
 
 type Props = { account: Account; gear: GearData }
@@ -28,28 +29,43 @@ type Props = { account: Account; gear: GearData }
 /**
  * The board characters are ranked on: a row for each tier, the first picking its artifacts
  * first, and a column for each element. The characters in no tier wait in the last row; a face
- * is dragged from one row to another, or moved with the arrow keys.
+ * is dragged from one row to another, or moved with the arrow keys. Those the account does not have
+ * can be shown too, to be ranked only.
  */
 export function PriorityView({ account, gear }: Props) {
   const board = useRef<HTMLDivElement>(null)
-  const { weights } = gear
+  const { weights, pins, kept } = gear
   const people = useMemo(() => gearable(account, { weights }), [account, weights])
-  const wears = new Map(people.map(each => [each.character.key, each.worn.length > 0]))
+  const showsUnowned = useGearViewStore(s => s.unowned)
+  const unowned = useMemo(
+    () => (showsUnowned ? unownedKeys(account.characters) : []),
+    [account, showsUnowned],
+  )
+  const held = useMemo(() => heldPins({ pins, kept }, account), [account, pins, kept])
+  // One with a piece pinned takes part as well.
+  const wears = new Map(
+    people.map(({ character, worn, wielder }) => [
+      character.key,
+      worn.length > 0 || held.has(wielder),
+    ]),
+  )
+  const constellations = new Map(
+    people.map(({ character }) => [character.key, character.constellation]),
+  )
+  const shown = new Set([...wears.keys(), ...unowned])
   const tiers = Array.from({ length: TIER_COUNT }, (_, tier) =>
-    (gear.tiers[tier] ?? []).filter(key => wears.has(key)),
+    (gear.tiers[tier] ?? []).filter(key => shown.has(key)),
   )
   const ranked = new Set(tiers.flat())
-  const pool = people
+  const byRarity = (a: string, b: string) =>
+    (characterData(b).rarity ?? 0) - (characterData(a).rarity ?? 0)
+  const owned = people
     .map(each => each.character)
-    .filter(character => !ranked.has(character.key))
-    .sort(
-      (a, b) =>
-        (characterData(b.key).rarity ?? 0) - (characterData(a.key).rarity ?? 0) ||
-        b.level - a.level,
-    )
-    .map(character => character.key)
+    .sort((a, b) => byRarity(a.key, b.key) || b.level - a.level)
+    .map(({ key }) => key)
+  const pool = [...owned, ...unowned.toSorted(byRarity)].filter(key => !ranked.has(key))
   const columns = COLUMNS.filter(
-    column => column !== null || people.some(each => columnOf(each.character.key) === null),
+    column => column !== null || [...shown].some(key => columnOf(key) === null),
   )
   const save = (next: string[][]) =>
     useGearStore.getState().change(data => ({ ...data, tiers: next }))
@@ -71,7 +87,7 @@ export function PriorityView({ account, gear }: Props) {
     } else if (e.key === "ArrowDown" && from >= 0) {
       next = placeInTier(gear.tiers, key, from === TIER_COUNT - 1 ? null : from + 1)
     } else if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && from >= 0) {
-      next = stepInTier(gear.tiers, key, e.key === "ArrowLeft" ? -1 : 1, each => wears.has(each))
+      next = stepInTier(gear.tiers, key, e.key === "ArrowLeft" ? -1 : 1, each => shown.has(each))
     } else {
       return
     }
@@ -117,9 +133,9 @@ export function PriorityView({ account, gear }: Props) {
               <div
                 data-tier={row}
                 className={cn(
-                  "flex items-center justify-center border-(--separator) border-t px-1 text-center font-semibold",
+                  "flex items-center justify-center border-(--separator) border-t text-center font-semibold",
                   tier === null
-                    ? "bg-surface-secondary text-[12px] text-muted"
+                    ? "bg-surface-secondary text-[11px] text-muted"
                     : cn("text-[16px]", TIER_TONES[tier]),
                 )}
               >
@@ -139,25 +155,30 @@ export function PriorityView({ account, gear }: Props) {
                     .filter(key => columnOf(key) === column)
                     .map(key => {
                       const { name } = characterData(key)
-                      const idle = tier === null && !wears.get(key)
+                      const constellation = constellations.get(key)
+                      const idle = tier === null && wears.get(key) === false
+                      const says =
+                        constellation === undefined
+                          ? t.unownedTip(name)
+                          : `${name} \u00b7 ${text.characters.constellationValue(constellation)}`
                       return (
                         <Tip
                           key={key}
                           // None while a face is dragged over the others.
-                          content={drag.held !== null ? undefined : idle ? t.idleTip(name) : name}
+                          content={drag.held !== null ? undefined : idle ? t.idleTip(says) : says}
                           className="flex"
                         >
                           <button
                             type="button"
                             {...drag.face(key)}
-                            aria-label={t.face(name, tier === null ? t.pool : t.tier(tier))}
+                            aria-label={t.face(says, tier === null ? t.pool : t.tier(tier))}
                             onKeyDown={e => onKey(e, key)}
                             className={cn(
-                              "cursor-grab touch-none rounded-full transition-opacity duration-150 focus-visible:outline-2 focus-visible:outline-(--focus) focus-visible:outline-offset-1 motion-reduce:transition-none",
+                              "cursor-grab touch-none rounded-[8px] transition-opacity duration-150 focus-visible:outline-2 focus-visible:outline-(--focus) focus-visible:outline-offset-1 motion-reduce:transition-none",
                               drag.held === key ? "opacity-25" : idle && "opacity-45",
                             )}
                           >
-                            <Face characterKey={key} className={FACE} />
+                            <BoardFace characterKey={key} constellation={constellation} />
                           </button>
                         </Tip>
                       )
@@ -168,14 +189,21 @@ export function PriorityView({ account, gear }: Props) {
           )
         })}
       </div>
-      {pool.some(key => !wears.get(key)) && <p className="text-[12px] text-muted">{t.idle}</p>}
+      {pool.some(key => wears.get(key) === false) && (
+        <p className="text-[12px] text-muted">{t.idle}</p>
+      )}
+      {unowned.length > 0 && <p className="text-[12px] text-muted">{t.unownedNote}</p>}
       {drag.held !== null && (
         <div
           ref={drag.ghost}
           aria-hidden
           className="pointer-events-none fixed top-0 left-0 z-50 -mt-5 -ml-5"
         >
-          <Face characterKey={drag.held} className={cn(FACE, "scale-110 shadow-(--drag-shadow)")} />
+          <BoardFace
+            characterKey={drag.held}
+            constellation={constellations.get(drag.held)}
+            className="scale-110 rounded-[8px] shadow-(--drag-shadow)"
+          />
         </div>
       )}
     </>

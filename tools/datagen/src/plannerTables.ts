@@ -6,6 +6,7 @@
 import { list, num, type Raw } from "./tables.ts"
 
 const MAX_LEVEL = 90
+const MAX_FRIENDSHIP = 10
 
 export function byId(rows: Raw[] = [], field: string) {
   return new Map(rows.map(row => [row[field], row]))
@@ -35,6 +36,19 @@ export function sameCaps(all: Iterable<Raw[]>, what: string): number[] {
   const [only] = found
   if (found.size !== 1 || only === undefined) throw new Error(`${what} have different level caps`)
   return JSON.parse(only) as number[]
+}
+
+/** Friendship EXP from each level to the next, levels 1 to 9; the table also lists one for 10. */
+export function friendshipExp(rows: Raw[] = []): number[] {
+  const out: number[] = []
+  for (const row of rows) {
+    const level = num(row, "fetterLevel")
+    if (level < MAX_FRIENDSHIP) out[level - 1] = num(row, "needExp")
+  }
+  if (out.length !== MAX_FRIENDSHIP - 1 || hasGaps(out) || out.some(n => !(n > 0))) {
+    throw new Error("friendship EXP has gaps")
+  }
+  return out
 }
 
 /** EXP from each level to the next, levels 1 to 89. */

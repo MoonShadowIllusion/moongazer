@@ -6,12 +6,11 @@ import { useState } from "react"
 import { HEADER_CELL } from "@/components/ColumnHeader"
 import { GameIcon } from "@/components/GameIcon"
 import { iconTone } from "@/components/RarityChip"
-import { Tag } from "@/components/Tag"
 import { bannerOf, type Pull } from "@/domain/wishes"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
 import { formatDate, formatTimeWithSeconds } from "@/lib/format"
-import { itemView, TAG_TONES } from "./items"
+import { itemView } from "./items"
 
 const t = text.wishes
 
@@ -90,16 +89,7 @@ function Content({ pulls }: { pulls: readonly Pull[] }) {
                   </td>
                   <td className="px-3 py-1.5">{bannerOf(pull)?.name || t.pools[pull.pool]}</td>
                   {pull.rank >= 4 && (
-                    <td className="whitespace-nowrap px-3 py-1.5">
-                      <span className="flex items-center gap-2">
-                        {t.summary.pity(pull.pity)}
-                        {pull.tag === "lost" && (
-                          <Tag small {...TAG_TONES.lost}>
-                            {t.tags.lost}
-                          </Tag>
-                        )}
-                      </span>
-                    </td>
+                    <td className="whitespace-nowrap px-3 py-1.5">{t.summary.pity(pull.pity)}</td>
                   )}
                 </tr>
               ))}

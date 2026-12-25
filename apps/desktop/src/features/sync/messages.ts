@@ -12,7 +12,7 @@ const m = text.messages
 
 /**
  * Messages for what just went wrong: the connection broke, the player has to
- * log in again, or Moongazer has to be updated. All are "danger", so they
+ * log in again or read another way, or Moongazer has to be updated. All are "danger", so they
  * also reach a player in the game as notifications. "Has to be updated" is
  * said once per app version, or per list of what was left out, however often
  * it comes back; before the version is read, the panel alone says it.
@@ -48,6 +48,10 @@ export function statusMessages(
   if (needsRelogin(after)) {
     if (problem.kind !== before?.problem?.kind) {
       messages.push(message(`sync-${problem.kind}:${at}`, m.syncRelogin))
+    }
+  } else if (problem.kind === "useNpcap") {
+    if (before?.problem?.kind !== "useNpcap") {
+      messages.push(message(`sync-useNpcap:${at}`, m.syncUseNpcap))
     }
   } else if (problem.kind === "packOutdated" && version !== null) {
     messages.push(message(`sync-packOutdated:${version}`, m.syncNoLogin))

@@ -3,8 +3,8 @@
 
 //! The regression test: a recorded login must decode to the same export
 //! Teyvat.me Capture makes of it, but for the anecdotes recorded while
-//! playing and the commissions the progress notify told, and must leave no
-//! UID in the log.
+//! playing, the commissions the progress notify told and the artifacts taken
+//! off, and must leave no UID in the log.
 //!
 //! It needs a real login, so it is ignored unless asked for:
 //!
@@ -244,6 +244,13 @@ fn matches_the_reference(dir: &Path) -> bool {
     if !furnishings.is_null() {
         reference[FURNISHINGS_KEY] = furnishings.clone();
     }
+    let taken_off = take_off(&ours, &mut reference);
+    println!("artifacts taken off while playing: {taken_off}");
+    // Fewer when one was put on again.
+    assert!(
+        taken_off <= decoder.taken_off,
+        "more artifacts off than the game said"
+    );
     let mut differing = BTreeMap::new();
     differences(
         String::new(),
@@ -288,6 +295,29 @@ fn matches_the_reference(dir: &Path) -> bool {
         println!("identical to the reference otherwise");
     }
     differing.is_empty()
+}
+
+/// Leaves the artifacts nobody wears in ours unworn in the reference too, and
+/// counts them: Capture does not read an artifact taken off (see takeoff.rs).
+fn take_off(ours: &Value, reference: &mut Value) -> usize {
+    let unworn: BTreeSet<&str> = ours["artifacts"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|artifact| artifact["location"] == "")
+        .filter_map(|artifact| artifact["gi_guid"].as_str())
+        .collect();
+    let mut taken_off = 0;
+    for artifact in reference["artifacts"].as_array_mut().into_iter().flatten() {
+        let ours_unworn = artifact["gi_guid"]
+            .as_str()
+            .is_some_and(|guid| unworn.contains(guid));
+        if ours_unworn && artifact["location"] != "" {
+            artifact["location"] = "".into();
+            taken_off += 1;
+        }
+    }
+    taken_off
 }
 
 /// What a recorded anecdote moves: its state and finish count, and the

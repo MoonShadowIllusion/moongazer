@@ -31,6 +31,7 @@ import {
   TALENTS,
   type Talent,
   weaponCaps,
+  withinCaps,
 } from "@/domain/planner"
 import { isOneOf, isRecord } from "@/lib/backend/shared"
 
@@ -42,14 +43,16 @@ const isPhase = (value: unknown): value is number =>
 const isCopy = (value: unknown): value is number =>
   typeof value === "number" && Number.isInteger(value) && value >= 0
 
-function parseStage(value: unknown): Stage | undefined {
-  if (!isRecord(value) || !isLevel(value.level, 90) || !isPhase(value.phase)) return undefined
+function parseStage(value: unknown, max = 90): Stage | undefined {
+  if (!isRecord(value) || !isLevel(value.level, max) || !isPhase(value.phase)) return undefined
   return { level: value.level, phase: value.phase }
 }
 
 function parseTarget(value: unknown): CharacterState | undefined {
   const to = isRecord(value) ? value : {}
-  const stage = parseStage(to.stage)
+  // A saved goal can hold 95 or 100, where its character raised past 90 was; it aims at 90.
+  const saved = parseStage(to.stage, 100)
+  const stage = saved && withinCaps(saved, characterCaps())
   const { auto, skill, burst } = isRecord(to.talents) ? to.talents : {}
   if (!stage || !isTalentGoal(auto) || !isTalentGoal(skill) || !isTalentGoal(burst)) {
     return undefined

@@ -15,6 +15,7 @@ import {
   domainCities,
   expItems,
   expList,
+  friendshipExp,
   hasGaps,
   openDays,
   sameCaps,
@@ -44,6 +45,8 @@ export type Planner = {
   /** The EXP from each level to the next, from level 1; weapons' by rarity. */
   characterExp: number[]
   weaponExp: Record<string, number[]>
+  /** The friendship EXP from each level to the next, from level 1 to level 9. */
+  friendshipExp: number[]
   /** The EXP one of each item gives. */
   characterExpItems: Record<string, number>
   weaponExpItems: Record<string, number>
@@ -103,6 +106,7 @@ export async function buildPlanner(g: Game, ids: Ids, materialKeys: Set<string>)
     daily,
     dungeons,
     previews,
+    fetterLevels,
   ] = await Promise.all(
     [
       "AvatarExcelConfigData.json",
@@ -120,6 +124,7 @@ export async function buildPlanner(g: Game, ids: Ids, materialKeys: Set<string>)
       "DailyDungeonConfigData.json",
       "DungeonExcelConfigData.json",
       "RewardPreviewExcelConfigData.json",
+      "AvatarFettersLevelExcelConfigData.json",
     ].map(g.table),
   )
   const materialById = byId(materials, "id")
@@ -226,6 +231,7 @@ export async function buildPlanner(g: Game, ids: Ids, materialKeys: Set<string>)
     talentAscension: [],
     characterExp: expList(avatarLevels, row => num(row, "exp")),
     weaponExp: {},
+    friendshipExp: friendshipExp(fetterLevels),
     characterExpItems: expItems(materials, "ITEM_USE_ADD_EXP", keyOf),
     weaponExpItems: expItems(materials, "ITEM_USE_ADD_WEAPON_EXP", keyOf),
     combine: {},

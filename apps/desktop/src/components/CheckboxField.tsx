@@ -7,6 +7,8 @@ type Props = {
   checked: boolean
   label: string
   onChange: (checked: boolean) => void
+  /** 36 high in a toolbar; "s" is 28, for a card's header. */
+  size?: "md" | "s"
 }
 
 /**
@@ -14,11 +16,12 @@ type Props = {
  * toolbars' "only unequipped": the field takes the accent when checked. The
  * native input is only visually hidden, so it still reads and works as one.
  */
-export function CheckboxField({ checked, label, onChange }: Props) {
+export function CheckboxField({ checked, label, onChange, size = "md" }: Props) {
   return (
     <label
       className={cn(
-        "group relative flex h-9 cursor-pointer select-none items-center gap-2 rounded-[8px] border pr-3 pl-2.5 text-[13px] transition-colors duration-150 ease-(--ease-out-soft) has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-(--focus) has-[:focus-visible]:outline-offset-2 motion-reduce:transition-none",
+        "group relative flex cursor-pointer select-none items-center gap-2 rounded-[8px] border pr-3 pl-2.5 text-[13px] transition-colors duration-150 ease-(--ease-out-soft) has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-(--focus) has-[:focus-visible]:outline-offset-2 motion-reduce:transition-none",
+        size === "s" ? "h-7" : "h-9",
         checked
           ? "border-accent bg-(--accent-soft)"
           : "border-(--field-border) bg-(--field-background)",
@@ -36,31 +39,39 @@ export function CheckboxField({ checked, label, onChange }: Props) {
   )
 }
 
+type TickBoxProps = {
+  checked: boolean
+  /** Filled with a bar in place of the tick: some of what it stands for are ticked. */
+  mixed?: boolean
+  className?: string
+}
+
 /** The box and its tick, drawn only: the control it belongs to is the input beside it. */
-export function TickBox({ checked, className }: { checked: boolean; className?: string }) {
+export function TickBox({ checked, mixed = false, className }: TickBoxProps) {
+  const filled = checked || mixed
   return (
     <span
       aria-hidden
-      data-checked={checked || undefined}
+      data-checked={filled || undefined}
       className={cn(
         "mg-tick size-4 flex-none rounded-[6px] border-[1.5px] text-accent-foreground transition-colors duration-300 ease-(--mg-ease-fill) motion-reduce:transition-none",
-        checked ? "border-accent" : "border-muted group-hover:border-foreground",
+        filled ? "border-accent" : "border-muted group-hover:border-foreground",
         className,
       )}
     >
-      <TickMark className="size-[11px] [stroke-width:3.5]" />
+      <TickMark bar={mixed && !checked} className="size-[11px] [stroke-width:3.5]" />
     </span>
   )
 }
 
 /**
- * The tick inside an mg-tick box, drawn when the box has data-checked. A path
- * of its own, since drawing it needs pathLength.
+ * The tick inside an mg-tick box, or a bar in its place, drawn when the box has data-checked. A
+ * path of its own, since drawing it needs pathLength.
  */
-export function TickMark({ className }: { className?: string }) {
+export function TickMark({ bar = false, className }: { bar?: boolean; className?: string }) {
   return (
     <svg viewBox="0 0 24 24" aria-hidden className={cn("mg-tick-mark", className)}>
-      <path pathLength={1} d="m4 12 5 5L20 6" />
+      <path pathLength={1} d={bar ? "M5 12h14" : "m4 12 5 5L20 6"} />
     </svg>
   )
 }

@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { AlertDialog, Button } from "@heroui/react"
+import { RotateCcw, Sparkles } from "lucide-react"
 import { useMemo, useState } from "react"
 import { HEADER_CELL } from "@/components/ColumnHeader"
 import { ClearFilters, EmptyLine } from "@/components/EmptyState"
@@ -10,7 +11,6 @@ import { GameIcon } from "@/components/GameIcon"
 import { Pager } from "@/components/Pager"
 import { iconTone } from "@/components/RarityChip"
 import { SearchBox } from "@/components/SearchBox"
-import { Tag } from "@/components/Tag"
 import { Tip } from "@/components/Tip"
 import {
   bannerOf,
@@ -20,13 +20,17 @@ import {
   type PoolKey,
   type Pull,
   pullsByPool,
+  type RadianceEdit as RadianceEditKind,
+  radianceEdit,
+  radianceLock,
   type WishRecord,
 } from "@/domain/wishes"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
 import { formatDateTime, formatTimeWithSeconds } from "@/lib/format"
 import { useWishViewsStore } from "@/stores/wishViewsStore"
-import { itemView, LUCK_BARS, TAG_TONES } from "./items"
+import { itemView, LUCK_BARS } from "./items"
+import { markOf, PullTag } from "./PullTag"
 
 const t = text.wishes
 const PAGE_SIZE = 50
@@ -133,7 +137,7 @@ export function FullRecords({ pool, name, records, shown, onPool, onClose }: Pro
                       )}
                       size="sm"
                     >
-                      {rank === 0 ? text.hutao.unknownRank : t.full.star(rank)}
+                      {rank === 0 ? t.full.unknownRank : t.full.star(rank)}
                     </FilterChip>
                   ),
                 )}
@@ -210,8 +214,9 @@ export function FullRecords({ pool, name, records, shown, onPool, onClose }: Pro
 function Row({ pull, item }: { pull: Pull; item: ReturnType<typeof itemView> }) {
   const of = pull.rank === 5 ? HARD_PITY[pull.pool] : 10
   const banner = bannerOf(pull)
+  const edit = radianceEdit(pull)
   return (
-    <tr className="border-(--separator) border-t">
+    <tr className="group border-(--separator) border-t">
       <td className="whitespace-nowrap px-3 py-1.5 text-muted">
         <Tip
           content={`${formatDateTime(pull.time).slice(0, 10)} ${formatTimeWithSeconds(pull.time)}`}
@@ -227,11 +232,8 @@ function Row({ pull, item }: { pull: Pull; item: ReturnType<typeof itemView> }) 
             className={cn("size-7 rounded-[6px] text-[11px]", iconTone(pull.rank))}
           />
           <span>{item.name}</span>
-          {pull.tag && (
-            <Tag small {...TAG_TONES[pull.tag]}>
-              {t.tags[pull.tag]}
-            </Tag>
-          )}
+          {markOf(pull.tag) && <PullTagCell pull={pull} />}
+          {edit && <RadianceEdit pull={pull} name={item.name} edit={edit} />}
         </span>
       </td>
       <td className="px-3 py-1.5">
@@ -260,5 +262,61 @@ function Row({ pull, item }: { pull: Pull; item: ReturnType<typeof itemView> }) 
         <span className="text-muted">{t.pools[pull.pool]}</span>
       </td>
     </tr>
+  )
+}
+
+/** A five-star's mark, UP or Capturing Radiance as on the pool cards; a tip says the user changed it, or who gave Capturing Radiance. */
+function PullTagCell({ pull }: { pull: Pull }) {
+  const manual = pull.radiance === "marked" || pull.radiance === "unmarked"
+  const tag = <PullTag tag={pull.tag} manual={manual} />
+  const lock = radianceLock(pull)
+  const said = manual
+    ? t.tagNotes.manual
+    : pull.tag !== "radiance"
+      ? undefined
+      : pull.radiance === "game"
+        ? t.tagNotes.radianceGame
+        : t.tagNotes.radiance
+  const why = lock && t.tagNotes.locks[lock]
+  const note = said && why ? `${said} · ${why}` : (said ?? why)
+  if (!note) return tag
+  return (
+    <Tip content={note} tabIndex={0} className="flex">
+      {tag}
+    </Tip>
+  )
+}
+
+const EDIT_LABELS = {
+  mark: t.full.markRadiance,
+  unmark: t.full.markWon,
+  restore: t.full.restoreRadiance,
+} as const
+
+type EditProps = { pull: Pull; name: string; edit: RadianceEditKind }
+
+/** Changes whether a five-star was won by Capturing Radiance, after asking; shown on the row's hover, and always once changed, to restore the calculated tag. */
+function RadianceEdit({ pull, name, edit }: EditProps) {
+  const label = EDIT_LABELS[edit]
+  const Icon = edit === "restore" ? RotateCcw : Sparkles
+  return (
+    <Tip content={label} className="flex">
+      <Button
+        variant="ghost"
+        isIconOnly
+        aria-label={label}
+        onPress={() =>
+          useWishViewsStore.getState().askRadiance({ id: pull.id, name, time: pull.time, edit })
+        }
+        className={cn(
+          "btn-s min-w-0 transition-opacity motion-reduce:transition-none",
+          edit !== "restore" &&
+            "opacity-0 focus-visible:opacity-100 group-hover:opacity-100 data-[focus-visible=true]:opacity-100",
+        )}
+      >
+        {/* Sized by class: the button sets its icons to 16 px. */}
+        <Icon aria-hidden className="size-3.5" />
+      </Button>
+    </Tip>
   )
 }

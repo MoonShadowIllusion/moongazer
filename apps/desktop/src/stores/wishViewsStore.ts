@@ -2,13 +2,16 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { create } from "zustand"
+import type { RadianceEdit } from "@/domain/wishes"
 
 export type BannerFilter = "all" | "character" | "weapon" | "chronicled"
 export type HistoryKind = "characters" | "weapons"
 export type HistoryStar = "5" | "4"
 export type HistorySort = "gap" | "recent" | "count"
+/** A change to a five-star's Capturing Radiance that waits for the user's yes. */
+export type RadianceAsk = { id: string; name: string; time: number; edit: RadianceEdit }
 
-/** The wish views' filters, kept while another view or page shows; not across restarts. */
+/** The wish views' filters, kept while another view or page shows, not across restarts; and the change being asked about. */
 type WishViewsState = {
   bannerFilter: BannerFilter
   /** Only the banners the account pulled on. */
@@ -21,6 +24,8 @@ type WishViewsState = {
   /** The full records' ranks shown, 0 for an unknown rank. */
   ranks: ReadonlySet<number>
   query: string
+  radianceAsk: RadianceAsk | null
+  askRadiance: (ask: RadianceAsk | null) => void
   setBannerFilter: (filter: BannerFilter) => void
   setOnlyPulled: (onlyPulled: boolean) => void
   setHistoryKind: (kind: HistoryKind) => void
@@ -44,6 +49,8 @@ export const useWishViewsStore = create<WishViewsState>(set => ({
   historyQuery: "",
   ranks: new Set([5, 4, 0]),
   query: "",
+  radianceAsk: null,
+  askRadiance: radianceAsk => set({ radianceAsk }),
   setBannerFilter: bannerFilter => set({ bannerFilter }),
   setOnlyPulled: onlyPulled => set({ onlyPulled }),
   setHistoryKind: historyKind => set({ historyKind }),

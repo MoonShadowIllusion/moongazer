@@ -15,7 +15,6 @@ use std::sync::{Mutex, MutexGuard, mpsc};
 use anyhow::Context;
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, State};
-use tauri_plugin_opener::OpenerExt;
 use tauri_plugin_updater::{Update, UpdaterExt};
 
 use crate::portable;
@@ -310,10 +309,7 @@ pub async fn install_update(
             )));
         }
         tracing::info!("opening the download page");
-        return app
-            .opener()
-            .open_url(page, None::<&str>)
-            .map_err(|err| UpdateError::Install(err.to_string()));
+        return crate::shell::open_url(page).map_err(UpdateError::Install);
     }
 
     // The capture mode runs this same exe, which the update replaces; it has
@@ -361,10 +357,12 @@ pub async fn install_update(
 /// Swaps in the new executable and starts it; this one then exits.
 fn install_portable(app: &AppHandle, package: &[u8]) -> Result<(), UpdateError> {
     let failed = |err: anyhow::Error| UpdateError::Install(format!("{err:#}"));
-    let exe = std::env::current_exe()
+    let exe = portable::app_exe()
         .context("finding the program")
         .map_err(failed)?;
     portable::replace_exe(&exe, package).map_err(failed)?;
+    #[cfg(windows)]
+    crate::elevation::refresh_grant(app, &exe);
     // The new program is in place, so this one exits even if starting it
     // fails; it then starts the next time the user opens the app, and staying
     // open would only offer an update that can no longer be applied.
@@ -375,10 +373,46 @@ fn install_portable(app: &AppHandle, package: &[u8]) -> Result<(), UpdateError> 
     Ok(())
 }
 
+/// Tauri's updater reuses its managed startup arguments when it relaunches
+/// the app. An app the user restarts shows its window even if Windows
+/// started it.
+pub fn restart_env(mut env: tauri::Env) -> tauri::Env {
+    if crate::startup::launched(&env.args_os) {
+        env.args_os.truncate(1);
+    }
+    env
+}
+
 /// Starts the program again with `args` and exits this one; stays when the
 /// new one cannot be started.
 pub fn relaunch(app: &AppHandle, args: &[OsString]) -> std::io::Result<()> {
-    let exe = std::env::current_exe()?;
+    let exe = portable::app_exe()?;
+    release_instance(app);
+    // Elevated, a child would be too, from an exe the user can replace: the
+    // desktop's Explorer starts it as the user, and it asks to elevate again.
+    #[cfg(windows)]
+    if crate::win::grant::elevated() {
+        let parameters: Vec<String> = args
+            .iter()
+            .map(|arg| format!("\"{}\"", arg.to_string_lossy()))
+            .collect();
+        crate::win::shell::execute(&exe.to_string_lossy(), &parameters.join(" "))
+            .map_err(std::io::Error::other)?;
+        app.exit(0);
+        return Ok(());
+    }
+    let _new = Command::new(&exe).args(args).spawn()?;
+    // The user clicked in this one. Its window closes about when the new one
+    // opens, which then may not come to the front by itself.
+    #[cfg(windows)]
+    crate::win::capture::allow_foreground(_new.id());
+    app.exit(0);
+    Ok(())
+}
+
+/// Releases the single-instance lock, before this app starts the one that
+/// replaces it.
+pub fn release_instance(app: &AppHandle) {
     // Released first, or the new program finds this one's single-instance
     // lock, hands over its arguments and exits. The lock is a mutex and a
     // window that only the main thread, which made them, can release, and
@@ -392,13 +426,6 @@ pub fn relaunch(app: &AppHandle, args: &[OsString]) -> std::io::Result<()> {
     if queued.is_err() || wait.recv().is_err() {
         tracing::warn!("the single-instance lock was not released");
     }
-    let _new = Command::new(&exe).args(args).spawn()?;
-    // The user clicked in this one. Its window closes about when the new one
-    // opens, which then may not come to the front by itself.
-    #[cfg(windows)]
-    crate::win::capture::allow_foreground(_new.id());
-    app.exit(0);
-    Ok(())
 }
 
 #[cfg(test)]
@@ -418,5 +445,12 @@ mod tests {
         assert!(!is_test_build("io.github.capybara-sea.moongazer"));
         assert!(is_test_build("io.github.capybara-sea.moongazer.v02test"));
         assert!(!is_test_build("io.github.capybara-sea.moongazer.dev"));
+    }
+
+    #[test]
+    fn an_updater_restart_shows_the_window() {
+        let mut env = tauri::Env::default();
+        env.args_os = ["App.exe", "--autostart"].map(Into::into).to_vec();
+        assert_eq!(restart_env(env).args_os, [std::ffi::OsStr::new("App.exe")]);
     }
 }

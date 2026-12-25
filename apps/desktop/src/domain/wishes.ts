@@ -24,8 +24,11 @@ export type WishRecord = {
   name: string
   /** Seen as it was made, without an official record yet; the id is the page's own. */
   live?: true
-  /** The game said its wish, one or ten items, had Capturing Radiance. */
-  radiance?: true
+  /**
+   * Who said whether it was won by Capturing Radiance, over the counter: the
+   * game, of its wish (one or ten items), or the user, that it was or was not.
+   */
+  radiance?: "game" | "marked" | "unmarked"
 }
 
 const DAY = 86_400_000
@@ -238,14 +241,16 @@ export function pullsByPool(records: readonly WishRecord[]): Record<PoolKey, Pul
         // history in at one made-up time.
         const up = !isStandard(record.itemId) || !!bannerOf(record)?.up5.includes(record.itemId)
         const counted = pool === "character" && record.time >= RADIANCE_FROM
-        // What the game said goes over what the records before add up to.
-        const radiant = pool === "character" && up && record.radiance === true
+        // What the game or the user said goes over what the records before add up to.
+        const said = pool === "character" && up ? record.radiance : undefined
+        const radiant = said === "game" || said === "marked"
         // A standard one after a guarantee means records are missing in between: it was lost.
         if (guaranteed[pool] && up && !radiant) {
           pull.tag = "guaranteed"
           guaranteed[pool] = false
         } else if (up) {
-          pull.tag = radiant || (counted && radiance >= RADIANCE_LIMIT) ? "radiance" : "won"
+          const byCounter = counted && radiance >= RADIANCE_LIMIT && said !== "unmarked"
+          pull.tag = radiant || byCounter ? "radiance" : "won"
           guaranteed[pool] = false
           if (counted) radiance = nextRadiance(radiance, pull.tag)
         } else {
@@ -258,6 +263,39 @@ export function pullsByPool(records: readonly WishRecord[]): Record<PoolKey, Pul
     pulls[pool].push(pull)
   }
   return pulls
+}
+
+export type RadianceEdit = "mark" | "unmark" | "restore"
+
+/**
+ * What the user may do about a five-star's Capturing Radiance: mark a won
+ * 50/50 as won by it, mark one the counter gave it as not, or take their word
+ * back. Character event since 5.0, with an official record; the game's word stays.
+ */
+export function radianceEdit(pull: Pull): RadianceEdit | undefined {
+  if (pull.live || pull.pool !== "character" || pull.time < RADIANCE_FROM) return undefined
+  if (pull.radiance === "marked" || pull.radiance === "unmarked") return "restore"
+  if (pull.radiance === "game") return undefined
+  if (pull.tag === "won") return "mark"
+  if (pull.tag === "radiance") return "unmark"
+  return undefined
+}
+
+export type RadianceLock = "early" | "guaranteed" | "live"
+
+/**
+ * Why a character event UP five-star's Capturing Radiance cannot be changed:
+ * before 5.0, a guarantee (never Radiance), or no official record yet. None
+ * when it can, for the game's own mark (its tip says so) and for other pools.
+ */
+export function radianceLock(pull: Pull): RadianceLock | undefined {
+  const up = pull.tag !== undefined && pull.tag !== "lost"
+  if (pull.pool !== "character" || !up || pull.radiance === "game" || radianceEdit(pull)) {
+    return undefined
+  }
+  if (pull.time < RADIANCE_FROM) return "early"
+  if (pull.tag === "guaranteed") return "guaranteed"
+  return pull.live ? "live" : undefined
 }
 
 export function summarize(key: PoolKey, pulls: readonly Pull[]): PoolSummary {

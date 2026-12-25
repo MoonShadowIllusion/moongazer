@@ -61,8 +61,17 @@ describe("GOOD lists", () => {
   })
 
   it("reads friendship and join times in milliseconds by character", () => {
-    const info = characterInfo({ FakeHero: { friendship: 10, obtainedAt: 1_000 }, Bad: 3 })
-    expect(info.get("FakeHero")).toEqual({ friendship: 10, obtainedAt: 1_000_000 })
+    const info = characterInfo({
+      FakeHero: { friendship: 10, friendshipExp: 0, obtainedAt: 1_000 },
+      FakeTwo: { friendship: 4, friendshipExp: 321 },
+      Bad: 3,
+    })
+    expect(info.get("FakeHero")).toEqual({
+      friendship: 10,
+      friendshipExp: 0,
+      obtainedAt: 1_000_000,
+    })
+    expect(info.get("FakeTwo")?.friendshipExp).toBe(321)
     expect(info.has("Bad")).toBe(false)
   })
 })

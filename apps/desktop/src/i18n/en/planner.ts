@@ -238,13 +238,17 @@ export const planner: Text["planner"] = {
     how: {
       drops: (worldLevel?: number) =>
         worldLevel === undefined
-          ? "Estimated from average drops, so actual amounts vary. The World Level was not read; 9 is assumed."
+          ? "[warn]The World Level was not read[/], so this is estimated from average drops at 9; actual amounts vary."
           : `Estimated from average drops at World Level ${worldLevel}, so actual amounts vary.`,
-      days: "Days count 180 resin recovered a day, after current resin and Condensed Resin, and one claim a week from each weekly boss. The days Domains open and double-drop events are not considered.",
+      days: "Days count 180 resin a day, after current resin and Condensed Resin, and one claim a week per weekly boss.",
+      weekly: (drops: number) => [
+        `A weekly boss drops about ${n(drops)} materials a claim across 3 kinds, so the one still needed gets about **[warn]${n(drops)} ÷ 3 ≈ ${n(Math.round((drops / 3) * 10) / 10)}[/]**. That is why it takes many weeks.`,
+        `With **weekly boss material conversion** on, the 3 kinds convert into each other, so all ${n(drops)} count.`,
+      ],
       excluded:
-        "Not included: Local Specialties, enemy drops, weapon EXP, elemental gems (dropped by world bosses), Crowns of Insight and unknown materials.",
-      cards:
-        "Each card rounds its runs and counts half-price weekly bosses and the Mora that comes with drops on its own, so the cards may not add up to the total.",
+        "Not included: Local Specialties, enemy drops, weapon EXP, elemental gems, Crowns of Insight and unknown materials.",
+      ignored: "Not considered: Domain opening days, double-drop events.",
+      cards: "Each card is estimated on its own, so the cards may not add up to the total.",
       skipped: (names: string) => `Turned off in the planner settings: ${names}.`,
       items: (names: string, days: string) => `Not included: ${names}, worth about ${days} days.`,
     },

@@ -49,7 +49,14 @@ function WeaponCard({ row }: { row: WeaponRow }) {
         </span>
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <div className="flex min-w-0 items-center gap-2">
-            <h2 className="line-clamp-2 font-semibold text-[16px] leading-[1.3]">{row.name}</h2>
+            <Tip
+              as="h2"
+              whenCut
+              content={row.name}
+              className="line-clamp-2 font-semibold text-[16px] leading-[1.3]"
+            >
+              {row.name}
+            </Tip>
             {rarity !== undefined && <RarityChip rarity={rarity} />}
           </div>
           <span className="text-[12px] text-muted">
@@ -80,7 +87,9 @@ function WeaponCard({ row }: { row: WeaponRow }) {
               />
             </span>
             <span className="flex-none text-muted">{t.columns.wielder}</span>
-            <span className="min-w-0 truncate">{wielder.name}</span>
+            <Tip whenCut content={wielder.name} className="min-w-0 truncate">
+              {wielder.name}
+            </Tip>
           </>
         ) : (
           <span className="text-muted">{t.unequipped}</span>

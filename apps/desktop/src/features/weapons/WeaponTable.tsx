@@ -4,6 +4,7 @@
 import { Lock } from "lucide-react"
 import { GameIcon } from "@/components/GameIcon"
 import { iconTone } from "@/components/RarityChip"
+import { Tip } from "@/components/Tip"
 import { WeaponTooltip } from "@/components/WeaponTooltip"
 import { levelCap } from "@/domain/builds"
 import { text } from "@/i18n"
@@ -60,7 +61,9 @@ function Row({ row }: { row: WeaponRow }) {
             />
           </WeaponTooltip>
         </span>
-        <span className="truncate font-normal">{row.name}</span>
+        <Tip whenCut content={row.name} className="truncate font-normal">
+          {row.name}
+        </Tip>
       </span>
       <span className="text-muted">{row.type && text.game.weaponTypes[row.type]}</span>
       <span
@@ -76,9 +79,13 @@ function Row({ row }: { row: WeaponRow }) {
         <span className="text-muted">{t.levelCap(levelCap(weapon.ascension))}</span>
       </span>
       <span className="tabular">{text.characters.refinement(weapon.refinement)}</span>
-      <span className={cn("min-w-0 truncate", !row.wielder && "text-muted")}>
+      <Tip
+        whenCut
+        content={row.wielder?.name}
+        className={cn("min-w-0 truncate", !row.wielder && "text-muted")}
+      >
         {row.wielder?.name ?? t.unequipped}
-      </span>
+      </Tip>
       <span className="flex text-muted">
         {weapon.lock && <Lock role="img" aria-label={t.locked} className="size-[15px]" />}
       </span>

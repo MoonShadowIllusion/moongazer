@@ -115,6 +115,9 @@ export type Collections = {
   codex?: ReadonlySet<number>
 }
 
+/** A party set up in the game, its characters by key; any Traveler is "Traveler". */
+export type GameParty = { slot: number; name: string; characters: string[] }
+
 export type Account = {
   player?: Player
   /** Characters at friendship 10. */
@@ -127,6 +130,10 @@ export type Account = {
   exploration?: Exploration
   endgame?: Endgame
   collections?: Collections
+  /** The parties set up in the game, by slot; missing when not read. */
+  parties?: GameParty[]
+  /** The slot of the one in use. */
+  currentParty?: number
   characters: Character[]
   weapons: Weapon[]
   artifacts: Artifact[]
@@ -346,8 +353,22 @@ function ids(value: unknown): Set<number> | undefined {
   return items && new Set(items.filter((id): id is number => typeof id === "number"))
 }
 
+function parties(value: unknown): GameParty[] | undefined {
+  const raw = record(value)
+  if (!raw) return undefined
+  return Object.entries(raw)
+    .flatMap(([key, entry]): GameParty[] => {
+      const fields = record(entry)
+      if (!fields || !/^\d+$/.test(key)) return []
+      const name = str(fields.name)?.trim() ?? ""
+      return [{ slot: Number(key), name, characters: strings(fields.characters) }]
+    })
+    .sort((a, b) => a.slot - b.slot)
+}
+
 export function parseAccount(value: unknown): Account {
   const raw = record(value) ?? {}
+  const wardrobe = record(raw.gi_wardrobe)
   const info = characterInfo(raw.gi_characters)
   return {
     player: player(raw.gi_player),
@@ -361,6 +382,8 @@ export function parseAccount(value: unknown): Account {
     exploration: exploration(raw.gi_exploration),
     endgame: endgame(raw.gi_endgame),
     collections: collections(raw),
+    parties: parties(wardrobe?.teams),
+    currentParty: num(wardrobe?.currentTeam),
     characters: characters(raw.characters),
     weapons: weapons(raw.weapons),
     artifacts: artifacts(raw.artifacts),

@@ -350,12 +350,7 @@ impl Db {
 /// record with an id not in `wishes` is taken as that record, one for one;
 /// with `adopt`, the stored record takes its id and banner type. The wishes
 /// seen made that the records now cover are dropped.
-pub(super) fn insert_wishes(
-    tx: &Transaction<'_>,
-    uid: u64,
-    wishes: &[Wish],
-    adopt: bool,
-) -> Result<usize> {
+fn insert_wishes(tx: &Transaction<'_>, uid: u64, wishes: &[Wish], adopt: bool) -> Result<usize> {
     let mut insert = tx.prepare(
         "INSERT INTO wishes (uid, id, gacha_type, item_id, name, item_type, time)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)

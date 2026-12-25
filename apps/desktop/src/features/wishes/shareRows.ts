@@ -173,9 +173,10 @@ function drawRun(
   icons: Icons,
 ) {
   const line = y + 8 + ROW.icon / 2
-  const unit = pen.measure(t.row.pulls, 11) + 2
+  // As wide as the plural, so the numbers of all rows line up.
+  const unit = pen.measure(t.row.pulls(2), 11) + 2
   drawLeading(pen, pull, { x, y: y + 8 }, icons)
-  pen.words(t.row.pulls, x + COLUMN, line, { size: 11, color: "var(--muted)", align: "right" })
+  pen.words(t.row.pulls(count), x + COLUMN - unit + 2, line, { size: 11, color: "var(--muted)" })
   pen.words(formatNumber(count), x + COLUMN - unit, line, {
     size: 14,
     color: pull ? pen.textOf(LUCK_TEXT[luckOf(count, card.of)]) : "var(--foreground)",

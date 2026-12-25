@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-import type { TagStyle } from "@/components/Tag"
 import type { Account } from "@/domain/account"
 import { lookup } from "@/domain/names"
-import { itemOf, type Luck, type PoolSummary, type Tag } from "@/domain/wishes"
+import { itemOf, type Luck, type PoolSummary } from "@/domain/wishes"
 
 /** An item of a wish record by id: its name and icon, or the record's own name. */
 export function itemView(itemId: number, fallback = "") {
@@ -12,14 +11,6 @@ export function itemView(itemId: number, fallback = "") {
   if (!item) return { name: fallback || String(itemId), icon: undefined, kind: undefined }
   const { name, icon } = lookup(item.kind, item.key)
   return { name, icon, kind: item.kind }
-}
-
-/** The tags' colors: won green, guaranteed blue, lost outlined, radiance pale pink and blue. */
-export const TAG_TONES: Record<Tag, TagStyle> = {
-  won: { tone: "ok" },
-  guaranteed: { tone: "accent" },
-  lost: { outline: true },
-  radiance: { tone: "fate" },
 }
 
 /** A pity number's color by luck. */

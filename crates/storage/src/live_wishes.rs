@@ -16,6 +16,19 @@ use super::Db;
 /// server sent its reply, the other when the server made the record.
 const SLACK_MS: i64 = 10_000;
 
+/// Who said whether a record's five-star was won by Capturing Radiance, kept
+/// in `wishes.radiance` as 1 to 3 (0 none: the counter decides). The game's
+/// word wins over the user's.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RadianceMark {
+    /// The game said the record's wish had it.
+    Game = 1,
+    /// The user said it had.
+    Marked = 2,
+    /// The user said it had not, over the counter.
+    Unmarked = 3,
+}
+
 pub(super) fn create_live_wishes(tx: &Transaction<'_>) -> Result<()> {
     tx.execute_batch(
         "
@@ -91,13 +104,43 @@ impl Db {
             .collect::<rusqlite::Result<_>>()?)
     }
 
-    /// The ids of the account's records whose wish had Capturing Radiance.
-    pub fn radiance_wishes(&self, uid: u64) -> Result<Vec<u64>> {
-        Ok(self
+    /// The account's records with a Capturing Radiance mark, by id.
+    pub fn radiance_marks(&self, uid: u64) -> Result<Vec<(u64, RadianceMark)>> {
+        let rows = self
             .conn
-            .prepare("SELECT id FROM wishes WHERE uid = ?1 AND radiance ORDER BY id")?
-            .query_map([uid], |row| row.get(0))?
-            .collect::<rusqlite::Result<_>>()?)
+            .prepare("SELECT id, radiance FROM wishes WHERE uid = ?1 AND radiance ORDER BY id")?
+            .query_map([uid], |row| {
+                Ok((row.get::<_, u64>(0)?, row.get::<_, u8>(1)?))
+            })?
+            .collect::<rusqlite::Result<Vec<_>>>()?;
+        Ok(rows
+            .into_iter()
+            .filter_map(|(id, value)| {
+                let mark = match value {
+                    1 => RadianceMark::Game,
+                    2 => RadianceMark::Marked,
+                    3 => RadianceMark::Unmarked,
+                    _ => return None,
+                };
+                Some((id, mark))
+            })
+            .collect())
+    }
+
+    /// Sets the user's word on the account's record `id`: won by Capturing
+    /// Radiance, not, or none (the counter decides). A record the game marked
+    /// stays. Whether the record took it.
+    pub fn set_radiance_mark(&mut self, uid: u64, id: u64, radiant: Option<bool>) -> Result<bool> {
+        let value = match radiant {
+            Some(true) => RadianceMark::Marked as u8,
+            Some(false) => RadianceMark::Unmarked as u8,
+            None => 0,
+        };
+        let changed = self.conn.execute(
+            "UPDATE wishes SET radiance = ?3 WHERE uid = ?1 AND id = ?2 AND radiance != ?4",
+            params![uid, id, value, RadianceMark::Game as u8],
+        )?;
+        Ok(changed > 0)
     }
 }
 
@@ -239,7 +282,46 @@ mod tests {
         )
         .unwrap();
         assert_eq!(left(&db), [(0, 11_301), (4, 11_301)]);
-        assert_eq!(db.radiance_wishes(1).unwrap(), [1, 2]);
+        assert_eq!(
+            db.radiance_marks(1).unwrap(),
+            [(1, RadianceMark::Game), (2, RadianceMark::Game)]
+        );
+    }
+
+    #[test]
+    fn a_users_mark_stays_through_reads_and_goes_with_the_archive() {
+        let mut db = Db::open_in_memory().unwrap();
+        let records = [
+            record(1, 301, 10_000_089, T),
+            record(2, 301, 10_000_089, T + 60_000),
+        ];
+        db.add_read_wishes(1, &records).unwrap();
+        assert!(db.set_radiance_mark(1, 1, Some(true)).unwrap());
+        assert!(db.set_radiance_mark(1, 2, Some(false)).unwrap());
+        assert!(!db.set_radiance_mark(2, 1, Some(true)).unwrap());
+        assert!(!db.set_radiance_mark(1, 3, Some(true)).unwrap());
+        db.add_read_wishes(1, &records).unwrap();
+        let both = [(1, RadianceMark::Marked), (2, RadianceMark::Unmarked)];
+        assert_eq!(db.radiance_marks(1).unwrap(), both);
+        assert!(db.set_radiance_mark(1, 1, None).unwrap());
+        assert_eq!(db.radiance_marks(1).unwrap(), [(2, RadianceMark::Unmarked)]);
+
+        assert!(db.delete_wish_archive(1, &[1, 2], &[]).unwrap());
+        db.add_read_wishes(1, &records).unwrap();
+        assert!(db.radiance_marks(1).unwrap().is_empty());
+    }
+
+    #[test]
+    fn the_games_mark_cannot_be_changed() {
+        let mut db = Db::open_in_memory().unwrap();
+        db.add_live_wish(1, &live(T, 301, &[10_000_089], true))
+            .unwrap();
+        db.add_read_wishes(1, &[record(1, 301, 10_000_089, T)])
+            .unwrap();
+        for radiant in [None, Some(true), Some(false)] {
+            assert!(!db.set_radiance_mark(1, 1, radiant).unwrap());
+        }
+        assert_eq!(db.radiance_marks(1).unwrap(), [(1, RadianceMark::Game)]);
     }
 
     #[test]

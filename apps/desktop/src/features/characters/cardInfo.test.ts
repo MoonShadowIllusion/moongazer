@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { describe, expect, it } from "vitest"
-import type { Artifact, Character, CharacterInfo, Weapon } from "@/domain/good"
+import type { Artifact, Character, Weapon } from "@/domain/good"
 import { text } from "@/i18n"
 import { type CardInfo, cardInfos, traits } from "./cardInfo"
 
@@ -44,13 +44,8 @@ function setsOf(info: CardInfo | undefined) {
   return info?.sets?.map(set => [set.name, set.count])
 }
 
-function infoOf(
-  key: string,
-  weapons: Weapon[],
-  artifacts: Artifact[],
-  characterInfo = new Map<string, CharacterInfo>(),
-) {
-  return cardInfos({ characters: [character(key)], weapons, artifacts, characterInfo }).get(key)
+function infoOf(key: string, weapons: Weapon[], artifacts: Artifact[]) {
+  return cardInfos({ characters: [character(key)], weapons, artifacts }).get(key)
 }
 
 describe("cardInfos", () => {
@@ -67,20 +62,6 @@ describe("cardInfos", () => {
       ["skill", 2, false],
       ["burst", 3, false],
     ])
-  })
-
-  it("takes the friendship from the character's Leyline extras", () => {
-    const extras = new Map([
-      ["FakeHeroA", { friendship: 8 }],
-      ["FakeHeroB", { friendship: 10 }],
-    ])
-    expect(infoOf("FakeHeroA", [], [], extras)?.friendship).toBe(8)
-  })
-
-  it("has no friendship when the file gives none", () => {
-    expect(infoOf("FakeHeroA", [], [])?.friendship).toBeUndefined()
-    const joinedOnly = new Map([["FakeHeroA", { obtainedAt: 1 }]])
-    expect(infoOf("FakeHeroA", [], [], joinedOnly)?.friendship).toBeUndefined()
   })
 
   it("finds the weapon its wielder holds and ignores the others", () => {

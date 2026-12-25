@@ -19,7 +19,7 @@ import type { CardStat, CardView } from "@/stores/poolCardStore"
 import { ongoingInterval, presentPool } from "./archivePresentation"
 import { cardPities, cardRange, cardRate, cardStats, type PityFact, RANK_FILL } from "./cardFacts"
 import { LUCK_TONES } from "./items"
-import { markText, PullBadge } from "./PullTag"
+import { markText, PullMark } from "./PullTag"
 import { PullTip } from "./PullTip"
 import type { CardPull, PoolCardModel } from "./poolCards"
 import { RadianceBadge } from "./RadianceBadge"
@@ -74,7 +74,7 @@ export function PoolCard({ card, view, stat, onView, onStat, onFull }: Props) {
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
           <div className="flex items-baseline gap-1.5 font-semibold text-[44px] leading-none tabular">
             <RollingNumber value={card.total} />
-            <small className="font-normal text-[14px] text-muted">{t.row.pulls}</small>
+            <small className="font-normal text-[14px] text-muted">{t.row.pulls(card.total)}</small>
           </div>
           {(card.chips.length > 0 || card.radiance) && (
             <div className="flex flex-wrap items-center gap-1.5">
@@ -175,7 +175,7 @@ function Stats({ card }: { card: PoolCardModel }) {
   return (
     <div
       className="grid gap-1.5 tabular"
-      style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}
+      style={{ gridTemplateColumns: `repeat(${items.length}, minmax(min-content, 1fr))` }}
     >
       {items.map(item => (
         <div
@@ -185,7 +185,7 @@ function Stats({ card }: { card: PoolCardModel }) {
           <span className="truncate text-[11px] text-muted">{item.label}</span>
           <b className={cn("whitespace-nowrap font-semibold text-[16px]", item.tone)}>
             {item.value}
-            <small className="font-normal text-[11px] text-muted"> {t.row.pulls}</small>
+            <small className="font-normal text-[11px] text-muted"> {t.row.pulls(item.value)}</small>
           </b>
         </div>
       ))}
@@ -301,7 +301,7 @@ function GridItem({ pull, of, top }: { pull: CardPull; of: number; top: boolean 
     <Tip
       as="li"
       tabIndex={0}
-      content={<PullTip name={pull.name} time={pull.time} mark={markText(pull.tag)} />}
+      content={<PullTip name={pull.name} time={pull.time} mark={markText(pull)} />}
       className="wish-grid-item"
     >
       {/* Hidden from screen readers: the name follows. */}
@@ -321,7 +321,7 @@ function GridItem({ pull, of, top }: { pull: CardPull; of: number; top: boolean 
       >
         {pull.pity}
       </span>
-      <PullBadge tag={pull.tag} />
+      <PullMark pull={pull} badge />
     </Tip>
   )
 }

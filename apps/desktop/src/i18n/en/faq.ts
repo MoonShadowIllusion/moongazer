@@ -54,5 +54,11 @@ export const faq: Text["faq"] = {
         "Moongazer has no digital signature, and its sync helper usually reads network data with administrator rights, so some antivirus programs may warn about it. Whether to allow it is your decision; the project page describes how to verify the downloaded file.",
       ],
     },
+    {
+      question: "Is locking and unlocking artifacts in the game risky?",
+      answer: [
+        "This feature operates the game by simulating mouse clicks. Genshin Impact's terms of service list third-party tools and simulated input as violations, handled with anything from a warning to an account ban. Moongazer only captures the game's screen and reads network data that is already there, and does not change the game's files or memory, but that does not mean it cannot be detected or punished. Whether to use it is your decision, and the risk is yours.",
+      ],
+    },
   ],
 }

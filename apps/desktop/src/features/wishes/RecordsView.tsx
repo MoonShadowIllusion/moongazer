@@ -26,6 +26,7 @@ import { poolHidden } from "./items"
 import { PoolDeck } from "./PoolDeck"
 import { PoolDisplay } from "./PoolDisplay"
 import { type CardKey, poolCard, ugcCards } from "./poolCards"
+import { RadianceDialog } from "./RadianceDialog"
 import { ReadMenu } from "./ReadMenu"
 import { cancelRead, WaitText } from "./ReadProgress"
 import { ShareButton } from "./ShareDialog"
@@ -79,6 +80,7 @@ export function RecordsView({ uid, name, records, pools }: Props) {
         onPool={setFull}
         onClose={() => setFull(null)}
       />
+      <RadianceDialog />
     </>
   )
 }

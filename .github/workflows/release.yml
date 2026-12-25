@@ -57,9 +57,7 @@ jobs:
     runs-on: windows-2025
     timeout-minutes: 60
     # No secrets here: the build runs scripts from hundreds of npm and Rust
-    # packages. The spincrystal location fetch runs before the dependencies are
-    # installed and uses only the guest credentials of Kongying Tavern's public
-    # web map.
+    # packages.
     permissions:
       contents: read
     env:
@@ -77,17 +75,8 @@ jobs:
         with:
           node-version-file: .node-version
           cache: pnpm
-      - name: Fetch optional spincrystal locations
-        id: spincrystals
-        run: |
-          file="$RUNNER_TEMP/spincrystals.json"
-          if node tools/datagen/src/kongying.ts "$file"; then
-            echo "file=$file" >> "$GITHUB_OUTPUT"
-          fi
       - run: pnpm install --frozen-lockfile
       - name: Build and package, unsigned
-        env:
-          MOONGAZER_SPINCRYSTAL_INPUT: ${{ steps.spincrystals.outputs.file }}
         run: cargo xtask dist --no-sign
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

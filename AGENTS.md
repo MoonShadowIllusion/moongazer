@@ -60,27 +60,43 @@ pnpm --filter @moongazer/desktop tauri dev      # run the app
    (`ExcelBinOutput`, `TextMap`, `game_data.gz`, `protos.proto`), packet captures (`*.pcap*`,
    `*.etl`), account exports (`leyline-*.json`), game images or fonts. `cargo xtask guard`
    blocks these; the only images allowed are original artwork in the allowlisted asset folders.
+   The one exception: the small black and white text grids the in-game actions tell the game's
+   screens by, in `apps/desktop/src-tauri/src/ingame/templates/`. The screenshots they are cut
+   from stay out.
 2. **No account data anywhere** in logs, test output, commits, CI output or release notes: no
    UIDs, nicknames, birthdays, export contents, keys or wish history links. Look at structure,
    counts and sizes only.
 3. Ask before adding a dependency (Cargo or npm), installing a global tool, updating the Rust
    toolchain or installing the Tauri CLI.
 4. The capture code is always compiled in; there is no Cargo feature for it.
-5. Only one program ever runs as administrator: the main exe started again, elevated, with a
-   dedicated argument. That mode branches off on the first line of `main`, before logging, Tauri
-   or the database start, and it never decodes, shows UI, or reads keys or the capture pack. It
-   does these jobs and no others:
-   - capture frames and send them through a pipe (through Npcap this usually runs without
-     administrator rights);
-   - allow itself to start without a prompt, or take that back: a locked copy in Program Files
-     and its scheduled tasks;
-   - start the game, when the user turned that on: only an exe whose path was fixed when they
-     allowed it, kept where only administrators can write, and only after checking its
-     signature, which keeps out a wrong file, not a program that can change the game's DLLs or
-     this user's trusted certificates. It takes no path or other argument from a process that is
-     not elevated.
-
-   The UI and decoding never run elevated.
+5. Administrator rights:
+   - The whole app is the only thing that gets an administrator's rights, and only when it needs
+     them: auto sync through pktmon and the in-game actions. It restarts itself elevated, which
+     Windows asks about; or, once the user allowed it, every start goes through a scheduled
+     task with the highest privileges and fixed arguments that runs a copy of the exe, kept in a
+     Program Files folder only administrators can change, and the exe the user starts only
+     starts that task. An update the app installs while elevated refreshes the copy; any other
+     change to the exe makes the next elevation ask again. A no to the prompt, or a standard
+     account, keeps the app running without administrator rights.
+   - Elevated, the app opens links and folders through the desktop's Explorer, so that no
+     browser starts elevated. It starts the game itself, only after holding its exe and checking
+     its signature, which keeps out a wrong file, not a program that can change the game's DLLs
+     or this user's trusted certificates.
+   - Simulated input is only for the in-game actions (applying gear, locking and starring
+     artifacts): mouse clicks, the wheel and a few keys, only while the game's window is in front
+     and only inside it. It stops as soon as the user moves the mouse, right-clicks or presses
+     Esc, and every click waits for the server's reply that auto sync reads and stops when that
+     does not match.
+     One key may go elsewhere: when an action ends, Moongazer comes back to the front, and where
+     Windows refuses that, the window library presses Alt once, whatever window is in front.
+     Never change the game's traffic; never read or write its memory.
+   - The capture mode and the elevated jobs of the same exe branch off on the first line of
+     `main`, before logging, Tauri or the database start, and never decode, show UI, or read keys
+     or the capture pack. They do these jobs and no others:
+     - capture frames and send them through a pipe, with the app's rights;
+     - allow the app to start elevated without a prompt, or take that back (also what earlier
+       versions set up for the sync helper and the game's start): locked copies in Program
+       Files and their scheduled tasks.
 6. Nothing in any text says the app is "safe", "secure", "won't get banned" or "undetectable".
 7. **Don't over-engineer.** Write only what the current task needs. Ask first before adding
    forward compatibility, extra hardening beyond these rules, generic abstractions, options or
@@ -97,8 +113,10 @@ pnpm --filter @moongazer/desktop tauri dev      # run the app
   developers. `cargo xtask guard` rejects CJK text outside its allowlist (`CJK_ALLOWLIST` in
   `xtask/src/guard.rs`). Rust source writes any Chinese as `\u{...}` escapes.
 - Exceptions: `README.md` (Chinese; `README.en.md` is the English one, same content),
-  `CHANGELOG.md` (Chinese; `CHANGELOG.en.md` is English), UI text, and the hand-written game
-  names in `tools/datagen/src/manual.ts`.
+  `CHANGELOG.md` (Chinese; `CHANGELOG.en.md` is English), UI text, the hand-written game
+  names in `tools/datagen/src/manual.ts` and `damageEntries.ts`, the entry titles in
+  `tools/datagen/gearPresets.json`, and the issue forms in
+  `.github/ISSUE_TEMPLATE/` (Chinese and English side by side).
 - UI text lives in two sets with the same shape: `apps/desktop/src/i18n/zh/` and `en/` for the
   web UI (import from `@/i18n`; change both sets together, a missing English key fails `tsc`),
   and `apps/desktop/src-tauri/src/text.rs` (`ZH`, `EN`) for text Rust shows itself.
@@ -168,7 +186,8 @@ editing a table.
   "Not in Moongazer yet (key)".
 - Icons: Lucide only, no emoji. Game icons (elements, weapon types, items) are downloaded and
   cached at run time, never from an icon library. The one exception is the guide sites' marks in
-  `components/GuideLogos.tsx`, which name where a guide search goes.
+  `components/GuideLogos.tsx`, which name where a guide search or a character details guide button
+  goes.
 
 ### Time
 
@@ -196,7 +215,8 @@ Two kinds of time, kept apart:
 - Each import is one transaction; WAL is on. Every schema change is a migration
   (`user_version` + 1) with a test upgrading an empty and a sample database.
 - The database, icon cache and logs live in the app data directory (`app-data/` next to the exe
-  for the portable build), never in the repository. Test databases go in a temp directory.
+  for the portable build and a new installation), never in the repository. Test databases go
+  in a temp directory.
 - localStorage holds only small UI preferences, never account data.
 
 ## Dependencies

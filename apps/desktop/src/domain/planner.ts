@@ -91,6 +91,17 @@ export function compareStages(a: Stage, b: Stage) {
   return a.phase - b.phase || a.level - b.level
 }
 
+/** `stage`, or the last of `caps` when past it, as a character raised to 95 or 100 is. */
+export function withinCaps(stage: Stage, caps: readonly number[]): Stage {
+  const top = stages(caps).at(-1)
+  return top && compareStages(stage, top) > 0 ? top : stage
+}
+
+/** "95/95": a level and the cap it is under; past the last cap, a level is its own cap. */
+export function levelOfCap(stage: Stage, caps: readonly number[]) {
+  return `${stage.level}/${Math.max(stage.level, caps[stage.phase] ?? 0)}`
+}
+
 /** Ascended and not yet levelled past the old cap, which the game shows as 80/90. */
 export function waitsToLevel(stage: Stage, caps: readonly number[]) {
   return stage.phase > 0 && stage.level === caps[stage.phase - 1]

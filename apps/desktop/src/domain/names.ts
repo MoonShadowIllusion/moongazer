@@ -9,6 +9,7 @@
 import { names } from "@/domain/gameData"
 import { text } from "@/i18n"
 import { type Element, isElement, isWeaponType, type WeaponType } from "./elements"
+import type { SlotKey } from "./good"
 
 export const NAME_KINDS = ["characters", "weapons", "artifactSets", "materials"] as const
 export type NameKind = (typeof NAME_KINDS)[number]
@@ -244,4 +245,36 @@ export function materialData(key: string): MaterialData {
     tab: isMaterialTab(type?.tab) ? type.tab : "other",
     drops: Object.hasOwn(drops, key) ? drops[key] : undefined,
   }
+}
+
+/** A stat's name by its GOOD key; the key itself when the app has no name for it. */
+export function statName(key: string) {
+  return text.game.stats[key] ?? key
+}
+
+/**
+ * A stat's short name for narrow places. Without a value beside it, percentage HP, ATK and DEF
+ * say so ("HP%"), as the flat ones share their name.
+ */
+export function statShort(key: string, valued = false) {
+  const name = text.game.statsShort[key] ?? statName(key)
+  return !valued && (key === "hp_" || key === "atk_" || key === "def_") ? `${name}%` : name
+}
+
+/** The number each slot's piece icon ends in, e.g. UI_RelicIcon_15001_4 for the flower. */
+const SLOT_ICONS: Record<SlotKey, number> = { flower: 4, plume: 2, sands: 5, goblet: 1, circlet: 3 }
+
+/** A piece's icon, from its set's icon (UI_RelicIcon_<set id>_<slot>). */
+export function artifactIcon(setKey: string, slot: SlotKey) {
+  const id = (
+    Object.hasOwn(tables.artifactSets, setKey) ? tables.artifactSets[setKey]?.icon : undefined
+  )?.match(/^UI_RelicIcon_(\d+)_\d$/)?.[1]
+  return id === undefined ? undefined : `UI_RelicIcon_${id}_${SLOT_ICONS[slot]}`
+}
+
+const entryTitles: Record<string, string> = names.damageEntries
+
+/** An entry of miao-plugin's by its Chinese title; the title itself when it has no other name. */
+export function entryTitle(title: string) {
+  return Object.hasOwn(entryTitles, title) ? (entryTitles[title] ?? title) : title
 }

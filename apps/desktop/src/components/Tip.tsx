@@ -42,6 +42,13 @@ const track = (event: { clientX: number; clientY: number }) => {
   pointer.y = event.clientY
 }
 
+/** Whether an element's text is cut short; one pixel of height is let go, as sizes are rounded. */
+function isCut(element: HTMLElement | null) {
+  if (!element) return false
+  const { scrollWidth, clientWidth, scrollHeight, clientHeight } = element
+  return scrollWidth > clientWidth || scrollHeight > clientHeight + 1
+}
+
 /**
  * A bubble shown after the pointer rests on an element, or when it gets
  * keyboard focus, in place of the browser's own title box. Spread `props` on
@@ -55,10 +62,13 @@ const track = (event: { clientX: number; clientY: number }) => {
  * opens it at once, and so does the pointer while another tip is open or has
  * just closed. Opened by the pointer, the bubble sits by the pointer and
  * follows it over the element; opened by focus, it sits by the element.
+ *
+ * `whenCut` opens it only while the element cuts its text short.
  */
 export function useTip<E extends HTMLElement = HTMLElement>(
   content: ReactNode,
   bubbleClassName = TEXT_BUBBLE,
+  whenCut = false,
 ) {
   const [phase, setPhase] = useState<"closed" | "open" | "leaving">("closed")
   const anchor = useRef<E>(null)
@@ -98,6 +108,7 @@ export function useTip<E extends HTMLElement = HTMLElement>(
   }
   const show = (now: boolean) => {
     if (anchor.current?.parentElement?.closest("[data-tip]")) return
+    if (whenCut && !isCut(anchor.current)) return
     clearTimeout(opening.current)
     if (now || phase === "leaving" || warm()) open()
     else opening.current = window.setTimeout(open, OPEN_DELAY_MS)
@@ -153,14 +164,23 @@ type TipProps = Omit<HTMLAttributes<HTMLElement>, "content"> & {
    * The element the tip is on; a span unless the layout needs another. Give
    * it the `contents` class to wrap a control without a box of its own.
    */
-  as?: "span" | "div" | "li" | "p"
+  as?: "span" | "div" | "li" | "p" | "h2"
   /** The bubble's width and padding, for content other than plain text. */
   bubbleClassName?: string
+  /** For a name that may be cut short: opens only while it is. */
+  whenCut?: boolean
 }
 
 /** An element with a tip: see useTip. */
-export function Tip({ content, as = "span", bubbleClassName, children, ...rest }: TipProps) {
-  const tip = useTip(content, bubbleClassName)
+export function Tip({
+  content,
+  as = "span",
+  bubbleClassName,
+  whenCut,
+  children,
+  ...rest
+}: TipProps) {
+  const tip = useTip(content, bubbleClassName, whenCut)
   return createElement(as, { ...rest, ...tip.props }, children, tip.bubble)
 }
 

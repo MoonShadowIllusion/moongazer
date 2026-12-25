@@ -12,8 +12,11 @@ type Props = {
   selected?: string
   /** The name read out and shown on hover, for a chip that holds only an icon. */
   label?: string
-  /** 36 high in a toolbar; "sm" is 32, for a dialog. */
-  size?: "md" | "sm"
+  /**
+   * 36 high in a toolbar; "sm" is 32, for a dialog, and "s" 28, for a form in a card: many side by
+   * side there, so without a border, and with a light fill only when pressed or pointed at.
+   */
+  size?: "md" | "sm" | "s"
   className?: string
   children: ReactNode
 }
@@ -37,14 +40,26 @@ export function FilterChip({
       aria-label={label}
       onClick={onPress}
       className={cn(
-        "mg-press flex cursor-pointer items-center gap-1.5 rounded-full border border-transparent transition-colors duration-200 ease-[ease] before:-inset-px before:border before:border-border before:bg-surface motion-reduce:transition-none",
-        size === "sm" ? "h-8 px-3 text-[12px]" : "h-9 px-3.5 text-[13px]",
+        "mg-press flex cursor-pointer items-center gap-1.5 rounded-full border border-transparent transition-colors duration-200 ease-[ease] before:-inset-px focus-visible:outline-2 focus-visible:outline-(--focus) focus-visible:outline-offset-2 motion-reduce:transition-none",
+        size === "s"
+          ? "before:bg-transparent"
+          : "before:border before:border-border before:bg-surface",
+        size === "s"
+          ? "h-7 px-2.5 text-[12px]"
+          : size === "sm"
+            ? "h-8 px-3 text-[12px]"
+            : "h-9 px-3.5 text-[13px]",
         pressed
           ? cn(
               "font-semibold",
-              selected ?? "text-accent-foreground before:border-accent before:bg-accent",
+              selected ??
+                (size === "s"
+                  ? "text-(--accent-text) before:bg-[color-mix(in_srgb,var(--accent-text)_20%,transparent)]"
+                  : "text-accent-foreground before:border-accent before:bg-accent"),
             )
-          : "hover:before:bg-default",
+          : size === "s"
+            ? "text-muted hover:text-foreground hover:before:bg-surface-secondary"
+            : "hover:before:bg-default",
         className,
       )}
     >

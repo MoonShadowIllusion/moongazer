@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-import { Heart } from "lucide-react"
 import type { ReactNode } from "react"
 import { Panel } from "@/components/Panel"
 import { RarityChip } from "@/components/RarityChip"
@@ -13,18 +12,22 @@ import { text } from "@/i18n"
 import { formatDate } from "@/lib/format"
 import { CharacterAvatar } from "./CharacterAvatar"
 import { ascended } from "./detail"
+import { FriendshipIcon } from "./FriendshipHeart"
+import { type Friendship, friendshipTip } from "./friendship"
+import { GuideLinks } from "./GuideLinks"
 import { RevealOnHover } from "./RevealOnHover"
 
 type Props = {
   character: Character
   info?: CharacterInfo
+  friendship?: Friendship
 }
 
 /**
  * Avatar, name and title; Vision with its element, constellation and weapon type; join date.
  * Then level, with a star once ascended for it, constellation and friendship.
  */
-export function InfoCard({ character, info }: Props) {
+export function InfoCard({ character, info, friendship }: Props) {
   const data = characterData(character.key)
   const profile = characterProfile(character.key)
   const t = text.characterDetail
@@ -35,7 +38,7 @@ export function InfoCard({ character, info }: Props) {
       aria-label={text.characterDetail.info}
       className="flex-row flex-wrap items-center gap-4 rounded-[16px]"
     >
-      <div className="flex min-w-0 flex-[1_1_400px] items-center gap-4">
+      <div className="flex min-w-0 flex-[999_1_400px] items-center gap-4">
         <CharacterAvatar characterKey={character.key} size="hero" />
         <div className="flex min-w-0 flex-col gap-1">
           <div className="flex items-center gap-2">
@@ -45,6 +48,7 @@ export function InfoCard({ character, info }: Props) {
             {data.rarity !== undefined && (
               <RarityChip rarity={data.rarity} className="px-2 text-[12px]" />
             )}
+            <GuideLinks characterKey={character.key} />
           </div>
           {profile?.title && <span className="text-[13px] text-muted">{profile.title}</span>}
           {(profile || weapon) && (
@@ -74,7 +78,7 @@ export function InfoCard({ character, info }: Props) {
           )}
         </div>
       </div>
-      <div className="grid flex-[1_1_300px] grid-cols-3 gap-2">
+      <div className="grid flex-[1_1_312px] grid-cols-3 gap-2">
         <Stat label={text.characterDetail.level}>
           {character.level}
           <span className="font-normal text-[12px] text-muted">
@@ -100,12 +104,18 @@ export function InfoCard({ character, info }: Props) {
         <Stat label={text.characterDetail.constellation}>
           {text.characters.constellationValue(character.constellation)}
         </Stat>
-        <Stat label={text.characterDetail.friendship}>
-          <span className="flex items-center gap-1">
-            <Heart aria-hidden className="size-[15px] text-muted" />
-            {info?.friendship ?? text.number.missing}
-          </span>
-        </Stat>
+        <Tip as="div" content={friendship && friendshipTip(friendship)} className="contents">
+          <Stat label={text.characterDetail.friendship}>
+            {friendship ? (
+              <span className="flex items-center gap-1">
+                <FriendshipIcon friendship={friendship} className="size-[15px]" />
+                {friendship.level}
+              </span>
+            ) : (
+              text.number.missing
+            )}
+          </Stat>
+        </Tip>
       </div>
     </Panel>
   )

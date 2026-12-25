@@ -2,14 +2,7 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { listen } from "@tauri-apps/api/event"
-import {
-  call,
-  isNullableNumber,
-  isNullableString,
-  isOneOf,
-  isRecord,
-  protocolError,
-} from "./shared"
+import { call, isNullableNumber, isNullableString, isRecord, protocolError } from "./shared"
 
 export const CLIENTS = ["cn", "global"] as const
 export const GAME_FILES = { cn: "YuanShen.exe", global: "GenshinImpact.exe" }
@@ -84,54 +77,6 @@ export async function configureGame(client: Client, action: Action) {
 
 export async function setStarward(enabled: boolean) {
   await call("set_starward", { enabled })
-}
-
-const GRANT_STATES = ["missing", "outdated", "moved", "ready"] as const
-/** Why a launch still asked: the backend's kind, and the folder or Windows' reason with some. */
-export type LaunchGrantFailure = { kind: string; message: string | null }
-/** Starting the game without the elevation prompt. */
-export type LaunchGrant = {
-  /** Whether this Windows account can have it. */
-  available: boolean
-  on: boolean
-  /** Null when off, or when it could not be read. */
-  state: (typeof GRANT_STATES)[number] | null
-  /** Null when the last launch through it worked. */
-  failure: LaunchGrantFailure | null
-}
-
-function parseGrantFailure(value: unknown): LaunchGrantFailure | null {
-  if (value === null) return null
-  if (isRecord(value) && typeof value.kind === "string") {
-    return { kind: value.kind, message: typeof value.message === "string" ? value.message : null }
-  }
-  throw protocolError("launch grant failure")
-}
-
-export function parseLaunchGrant(value: unknown): LaunchGrant {
-  if (
-    isRecord(value) &&
-    typeof value.available === "boolean" &&
-    typeof value.on === "boolean" &&
-    (value.state === null || isOneOf(GRANT_STATES, value.state))
-  ) {
-    return {
-      available: value.available,
-      on: value.on,
-      state: value.state,
-      failure: parseGrantFailure(value.failure),
-    }
-  }
-  throw protocolError("launch grant")
-}
-
-export async function getLaunchGrant() {
-  return parseLaunchGrant(await call("launch_grant"))
-}
-
-/** Either way Windows asks the user first. */
-export async function setLaunchGrant(on: boolean) {
-  await call("set_launch_grant", { on })
 }
 
 export async function launchGame(client: Client) {

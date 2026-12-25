@@ -16,7 +16,7 @@ use tauri::Url;
 
 /// tauri.conf.json lists this one: the chosen sources stand in for it.
 const GITHUB_ENDPOINT: &str =
-    "https://github.com/Capybara-sea/moongazer/releases/latest/download/latest.json";
+    "https://github.com/Moongazer-Project/Moongazer/releases/latest/download/latest.json";
 /// The mirror marks a release its latest only once its files check out.
 const CNB_ENDPOINT: &str =
     "https://cnb.cool/capybara_sea/moongazer/-/releases/latest/download/latest.json";

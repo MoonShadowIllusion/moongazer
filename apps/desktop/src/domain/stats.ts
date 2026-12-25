@@ -12,7 +12,7 @@
  * formatStat rounds them as the game does.
  */
 
-import { builds as data } from "@/domain/gameData"
+import { builds as data } from "@/domain/gameBuilds"
 import { mainStatValue } from "./builds"
 import type { Artifact, Character, Weapon } from "./good"
 import { exactSubstats } from "./rolls"

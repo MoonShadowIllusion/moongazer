@@ -13,7 +13,7 @@ import type { Account } from "./account"
 import { PIECE_CAP, type PieceScorer, pieceScorer } from "./artifactMark"
 import type { Weights } from "./artifactMarkCharacters"
 import { wielderKey } from "./builds"
-import { builds as data } from "./gameData"
+import { builds as data } from "./gameBuilds"
 import type { Artifact, Character, SlotKey, Weapon } from "./good"
 
 const rolls: Record<string, Record<string, readonly number[]>> = data.substatRolls
@@ -39,6 +39,13 @@ const STEP = 0.02
 /** The upgrades a piece has left before its highest level. */
 export function upgradesLeft({ rarity, level }: Pick<Artifact, "rarity" | "level">) {
   return Math.max(0, Math.floor(((TOP_LEVEL[rarity] ?? 0) - level + 3) / 4))
+}
+
+const EXP: Record<string, readonly number[]> = data.artifactExp
+
+/** The EXP a piece takes to its highest level, without what it has into this one. */
+export function expLeft({ rarity, level }: Pick<Artifact, "rarity" | "level">) {
+  return sum((EXP[rarity] ?? []).slice(level, TOP_LEVEL[rarity]))
 }
 
 /** One way the substats not known yet can come out, in no order. */
@@ -142,6 +149,55 @@ function expected(scorer: PieceScorer, { piece, draws, shares, rolls: count }: P
 export function expectedScore(scorer: PieceScorer, artifact: Artifact) {
   const plan = planOf(artifact)
   return plan ? expected(scorer, plan) : scorer.score(artifact)
+}
+
+/**
+ * The piece as levelling leaves it on average: at its highest level, each substat with the rolls
+ * it can expect, those still to be drawn by how likely they are. The piece itself at that level.
+ */
+export function averagePiece(artifact: Artifact): Artifact {
+  const plan = planOf(artifact)
+  if (!plan) return artifact
+  const { piece, draws, shares, rolls: count } = plan
+  const length = piece.substats.length + (draws[0]?.keys.length ?? 0)
+  const raised = length > 0 ? count / length : 0
+  const mean = (key: string) => rollMean(piece.rarity, key)
+  return {
+    ...piece,
+    substats: [
+      ...piece.substats.map(({ key, value }) => ({ key, value: value + raised * mean(key) })),
+      ...shares.map(([key, share]) => ({ key, value: share * (1 + raised) * mean(key) })),
+    ],
+  }
+}
+
+/**
+ * One way levelling can leave the piece, at its highest level; `random` gives numbers from 0 up
+ * to 1. The piece itself at that level.
+ */
+export function levelled(artifact: Artifact, random: () => number): Artifact {
+  const plan = planOf(artifact)
+  if (!plan) return artifact
+  const { piece, draws, rolls: count } = plan
+  const { rarity } = piece
+  const oneOf = <T>(list: readonly T[]) => list[Math.floor(random() * list.length)]
+  const roll = (key: string) => oneOf(rolls[rarity]?.[key] ?? []) ?? 0
+  let left = random()
+  const drawn = draws.find(({ chance }) => {
+    left -= chance
+    return left < 0
+  })
+  const added = (drawn ?? draws[0])?.keys ?? []
+  const substats = [
+    ...piece.substats.map(substat => ({ ...substat })),
+    ...added.map(key => ({ key, value: roll(key) })),
+  ]
+  for (let i = 0; i < count; i++) {
+    const raised = oneOf(substats)
+    if (raised) raised.value += roll(raised.key)
+  }
+  // The record of its rolls ends where the piece is now.
+  return { ...piece, rolls: undefined, substats }
 }
 
 /** The score each tier of a substat's roll adds. */

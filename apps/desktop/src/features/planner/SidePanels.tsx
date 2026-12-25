@@ -256,7 +256,7 @@ export function SummaryPanel({ totals, order, resin }: SummaryProps) {
   return (
     <Panel ref={panel} className={GLIDES}>
       <CardHeader title={t.summary}>
-        <CheckboxField checked={onlyShort} label={t.onlyShort} onChange={setOnlyShort} />
+        <CheckboxField size="s" checked={onlyShort} label={t.onlyShort} onChange={setOnlyShort} />
       </CardHeader>
       {resin && <ResinTotal {...resin} />}
       {ids.length === 0 && (

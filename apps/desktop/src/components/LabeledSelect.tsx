@@ -34,17 +34,18 @@ export type SelectOption = {
 
 type Props = {
   label: string
-  /** Shown in the frame instead of the label, which still names the select. */
+  /** Shown in the frame instead of the label, which still names the select; false for nothing. */
   mark?: ReactNode
   value: string
   options: readonly SelectOption[]
   onChange: (value: string) => void
-  isDisabled?: boolean
   /**
    * The list exactly as wide as the frame, long labels cut short, for selects lined up in a grid.
    * Otherwise a long label widens it past the frame, and it moves left once measured.
    */
   fitList?: boolean
+  /** 36 high in a toolbar; "s" is 28, for a form in a card. */
+  size?: "md" | "s"
   /** A fixed width, for options of very different lengths: the select would change size with each pick. */
   className?: string
 }
@@ -59,8 +60,8 @@ export function LabeledSelect({
   value,
   options,
   onChange,
-  isDisabled,
   fitList = false,
+  size = "md",
   className,
 }: Props) {
   const picked = options.find(option => option.value === value)
@@ -68,7 +69,6 @@ export function LabeledSelect({
   return (
     <Select
       aria-label={label}
-      isDisabled={isDisabled}
       value={value}
       isOpen={hold.isOpen}
       onOpenChange={hold.onOpenChange}
@@ -79,7 +79,12 @@ export function LabeledSelect({
       }}
       className={cn("group", className)}
     >
-      <Select.Trigger className="h-9 items-center group-data-open:border-(--accent) gap-1.5 rounded-[8px] py-0 pr-2 pl-2.5 text-[13px] shadow-none">
+      <Select.Trigger
+        className={cn(
+          "items-center gap-1.5 rounded-[8px] py-0 pr-2 pl-2.5 text-[13px] shadow-none group-data-open:border-(--accent)",
+          size === "s" ? "h-7 min-h-7" : "h-9",
+        )}
+      >
         {mark ?? <span className="text-muted">{label}</span>}
         {picked?.icon && (
           <span className="flex size-[22px] flex-none overflow-hidden rounded-[6px]">
@@ -191,9 +196,14 @@ export function SwapValue({ value }: { value: string }) {
   // Entering only while the old one leaves: a page shown again would replay it.
   return (
     <span className="mg-vals max-w-full">
-      <span key={shown.now.key} className={cn("truncate", shown.old && "is-entering")}>
+      <Tip
+        key={shown.now.key}
+        whenCut
+        content={shown.now.text}
+        className={cn("truncate", shown.old && "is-entering")}
+      >
         {shown.now.text}
-      </span>
+      </Tip>
       {shown.old && (
         <span key={shown.old.key} aria-hidden className="is-leaving truncate">
           {shown.old.text}

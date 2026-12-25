@@ -195,10 +195,10 @@ function Price({ unit }: { unit: UnitRow }) {
   )
 }
 
-/** "Recipe: ...", the materials making one takes. */
+/** "Recipe: ...", the materials making one takes, each count on the line its name ends on. */
 export function recipeText(info: FurnishingInfo) {
   const parts = Object.entries(info.recipe ?? {}).map(
-    ([key, count]) => `${lookup("materials", key).name} ×${formatNumber(count)}`,
+    ([key, count]) => `${lookup("materials", key).name}\u00a0×${formatNumber(count)}`,
   )
   return parts.length > 0 ? t.recipe(parts) : undefined
 }

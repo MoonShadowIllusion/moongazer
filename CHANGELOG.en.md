@@ -13,44 +13,103 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A new Tools group in the sidebar shows the official Teyvat Interactive Map inside the app.
 - With auto sync on, the map shows your live position and nearby chests, ores, and other entities, with display and calibration settings.
 - The Characters map filter separates players and teammates so either can be shown or hidden; teammates appear as differently colored arrows labeled with their player nickname in corner brackets followed by their character name.
-- The Inventory page shows each item's recent trend, and pinned items stay docked at the bottom of the window.
-- Quest prerequisites on the Quests page now show the friendship level needed.
-- New Optimizer page (beta) under Progression: it picks the highest-scoring artifacts for all your characters, and shows which artifacts are worth leveling and what each is worth to each character. Builds and stat weights can be customized.
-- The Spincrystals page has a map button beside each location that opens the spot on the Kongying Tavern map.
-
-### Changed
-
-- Spincrystals, Fishing Exchange and the Furnishings Archive search and filter from the table header, with no toolbar above the table.
-- Travelers' Tales picks the region from a dropdown.
-- Pages inside Collection and About show their place as a path, such as Collection › Furnishings, and the first part goes back.
-- The Optimizer's Characters tab shows its counts at the top of the tab, so the header no longer jumps when switching tabs.
-- Achievements, Fishing Exchange and the Furnishings Archive show their counts in the line under the title.
-- The interface has a calmer blue accent and status colors, with corners, text sizes and spacing on a few fixed steps.
-- Page headers, toolbars, buttons and empty states look the same on every page.
-- The Wishes page title is always Wishes, whichever view is open.
-- The Artifacts page no longer has pages and loads more as you scroll.
-- The Weapons table view is now called List.
-- The Quests list settings moved into the toolbar's Show button.
-- Travelers' Tales shows its stats in the page header.
-- The Travelers' Tales character list and entries scroll separately.
-- Inventory items are shown as icon tiles; hover over one to see its last 30 days.
-- Furnishing Sets and the Furnishing Archive under Collection are now one Furnishings page with Sets and Archive tabs; the Archive lists its categories on the left, and its indoor and outdoor filter is now in the list header.
-- Updated Anastasya's artifact score weights to match the upstream data.
-- On a character's details, hovering the Vision or constellation name of Furina, Neuvillette and a few others shows what it is called after their story reveals it.
-- Guide searches for achievements, quests and anecdotes can use Bilibili, YouTube, Miyoushe or HoYoLAB, chosen in Settings.
 
 ### Fixed
 
 - Fixed the player arrow on the map sometimes stopping in place.
 - Fixed Compatible capture reading only one direction behind an accelerator's process mode, which stopped the player arrow from moving on the map.
-- Fixed the claimable Primogems column of Furnishing Sets overlapping the expand arrow in English.
-- Fixed the Furnishing Archive showing nothing when filtered by both "Sold by Tubby" and "Blueprint not learned": "Sold by Tubby" now also covers furnishings whose blueprint Tubby sells.
-- Lists and bars in the share image no longer split into columns, and one too long shows only the latest, saying so.
-- The Quests page now shows the character needed for Adeptus's Gift and for the research quests in Linnea's Naturalist Archive.
-- Fixed the trigger of Varka's anecdotes "Communications" and "A Suitable Weapon": talk to the Meeting Point itself.
-- Fixed the planner listing the wrong drops for the Leshy and some other monsters.
-- The planner now shows which boss drops Version 7.3's new weekly boss materials.
-- Fixed Mavuika's profile showing Vision instead of Gnosis.
+
+## [0.8.4] - 2026-12-24
+
+### Added
+
+- The wish share screenshot can be copied to the clipboard.
+- The Optimizer (beta) has Party and Tidy up tabs; right-click an artifact to lock, star or find it in the game.
+
+### Changed
+
+- A build in the Optimizer (beta) can list several artifact sets, and the Potential tab now lists the artifacts worth leveling.
+- Reworked the default builds of every character in the Optimizer; if you had picked another of the default builds, please pick it again.
+
+### Removed
+
+- Removed importing from a third-party tool's database, restoring wishes from the cloud, and the challenge history on the overview; wish records and planner goals already imported stay.
+
+### Fixed
+
+- On some PCs where the default reading method does not work, auto sync kept asking to enter the game again; it now suggests Npcap.
+- Finding, locking and equipping artifacts in the game could remove their stars, and stopped at artifacts made with a Sanctifying Elixir.
+- Fixed several display and calculation problems in the Optimizer.
+
+## [0.8.3] - 2026-12-23
+
+### Added
+
+- Character details now link to guides on Miyoushe and HoYoLAB.
+
+### Changed
+
+- Some data now updates online, without waiting for a new Moongazer version.
+- Reworked the Optimizer (beta).
+
+### Fixed
+
+- In the Optimizer, artifacts worn by a character that is not changed along with the others could go to someone else.
+
+## [0.8.2] - 2026-12-22
+
+### Fixed
+
+- If you have equipped gear in the game through Moongazer, check whether your weapons have been unlocked!
+- If you have equipped gear in the game through Moongazer, check whether your weapons have been unlocked!
+- If you have equipped gear in the game through Moongazer, check whether your weapons have been unlocked!
+- If you have locked or unlocked artifacts in the game through Moongazer, or used "Find in the Inventory", check their locks too. This version does not restore locks that were already changed.
+- Fixed a lock possibly being left changed when equipping or locating artifacts in the game was interrupted.
+- Fixed equipping and locking artifacts in the game stopping on some PCs because no answer from the game was read in time.
+- The Luckin Coffee collab dish now says how to get it.
+
+## [0.8.1] - 2026-12-21
+
+### Changed
+
+- Improved the Optimizer (beta): it now picks artifacts by the character's actual damage.
+- Moongazer comes back to the front after in-game actions.
+- Hovering over a name that is cut short shows it in full.
+
+### Fixed
+
+- Fixed the Inventory opening and closing over and over during artifact actions in the game.
+- Fixed auto sync not updating when artifacts are only taken off.
+- Fixed wrapped and covered text in many places, and some English wording.
+
+## [0.8.0] - 2026-12-21
+
+### Added
+
+- New Optimizer page (beta): it picks artifacts for all your characters and can equip them in the game automatically.
+- Artifacts can be locked or unlocked in bulk in the game, and artifacts worth leveling can be located in the in-game Inventory. Moongazer has to run as administrator for this.
+- New setting "Always run as administrator".
+- The Characters page shows Friendship progress and the estimated days to the max level.
+- The Inventory page shows item trends and can pin items.
+- Capturing Radiance can be changed by hand in the wish history.
+- Spincrystals can open their spots on the Kongying Tavern map; guide searches can use a chosen source.
+- The Quests page shows the Friendship level needed; the Artifacts page can be sorted by time obtained.
+
+### Changed
+
+- Redesigned the interface.
+- Furnishing Sets and the Furnishing Archive are now one page.
+- A new installation keeps its data in the app-data folder inside the install folder.
+- When auto sync needs administrator rights, the whole of Moongazer restarts as administrator.
+
+### Removed
+
+- Removed "Ask for administrator permission only once"; where it was on, "Always run as administrator" is turned on instead.
+
+### Fixed
+
+- Fixed planner characters above level 90 disappearing.
+- Fixed some drop sources, anecdote triggers, the Furnishing Archive filters and misaligned layouts.
 
 ## [0.7.1] - 2026-12-18
 
@@ -794,42 +853,47 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - About page with help and feedback, acknowledgments and third-party
   licenses.
 
-[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.7.1...HEAD
-[0.7.1]: https://github.com/Capybara-sea/moongazer/compare/v0.7.0...v0.7.1
-[0.7.0]: https://github.com/Capybara-sea/moongazer/compare/v0.6.9...v0.7.0
-[0.6.9]: https://github.com/Capybara-sea/moongazer/compare/v0.6.8...v0.6.9
-[0.6.8]: https://github.com/Capybara-sea/moongazer/compare/v0.6.7...v0.6.8
-[0.6.7]: https://github.com/Capybara-sea/moongazer/compare/v0.6.6...v0.6.7
-[0.6.6]: https://github.com/Capybara-sea/moongazer/compare/v0.6.5...v0.6.6
-[0.6.5]: https://github.com/Capybara-sea/moongazer/compare/v0.6.4...v0.6.5
-[0.6.4]: https://github.com/Capybara-sea/moongazer/compare/v0.6.3...v0.6.4
-[0.6.3]: https://github.com/Capybara-sea/moongazer/compare/v0.6.2...v0.6.3
-[0.6.2]: https://github.com/Capybara-sea/moongazer/compare/v0.6.1...v0.6.2
-[0.6.1]: https://github.com/Capybara-sea/moongazer/compare/v0.6.0...v0.6.1
-[0.6.0]: https://github.com/Capybara-sea/moongazer/compare/v0.5.7...v0.6.0
-[0.5.7]: https://github.com/Capybara-sea/moongazer/compare/v0.5.6...v0.5.7
-[0.5.6]: https://github.com/Capybara-sea/moongazer/compare/v0.5.5...v0.5.6
-[0.5.5]: https://github.com/Capybara-sea/moongazer/compare/v0.5.4...v0.5.5
-[0.5.4]: https://github.com/Capybara-sea/moongazer/compare/v0.5.3...v0.5.4
-[0.5.3]: https://github.com/Capybara-sea/moongazer/compare/v0.5.2...v0.5.3
-[0.5.2]: https://github.com/Capybara-sea/moongazer/compare/v0.5.1...v0.5.2
-[0.5.1]: https://github.com/Capybara-sea/moongazer/compare/v0.5.0...v0.5.1
-[0.5.0]: https://github.com/Capybara-sea/moongazer/compare/v0.4.8...v0.5.0
-[0.4.8]: https://github.com/Capybara-sea/moongazer/compare/v0.4.7...v0.4.8
-[0.4.7]: https://github.com/Capybara-sea/moongazer/compare/v0.4.6...v0.4.7
-[0.4.6]: https://github.com/Capybara-sea/moongazer/compare/v0.4.5...v0.4.6
-[0.4.5]: https://github.com/Capybara-sea/moongazer/compare/v0.4.4...v0.4.5
-[0.4.4]: https://github.com/Capybara-sea/moongazer/compare/v0.4.3...v0.4.4
-[0.4.3]: https://github.com/Capybara-sea/moongazer/compare/v0.4.2...v0.4.3
-[0.4.2]: https://github.com/Capybara-sea/moongazer/compare/v0.4.1...v0.4.2
-[0.4.1]: https://github.com/Capybara-sea/moongazer/compare/v0.4.0...v0.4.1
-[0.4.0]: https://github.com/Capybara-sea/moongazer/compare/v0.3.5...v0.4.0
-[0.3.5]: https://github.com/Capybara-sea/moongazer/compare/v0.3.4...v0.3.5
-[0.3.4]: https://github.com/Capybara-sea/moongazer/compare/v0.3.3...v0.3.4
-[0.3.3]: https://github.com/Capybara-sea/moongazer/compare/v0.3.2...v0.3.3
-[0.3.2]: https://github.com/Capybara-sea/moongazer/compare/v0.3.1...v0.3.2
-[0.3.1]: https://github.com/Capybara-sea/moongazer/compare/v0.3.0...v0.3.1
-[0.3.0]: https://github.com/Capybara-sea/moongazer/compare/v0.2.0...v0.3.0
-[0.2.0]: https://github.com/Capybara-sea/moongazer/compare/v0.1.1...v0.2.0
-[0.1.1]: https://github.com/Capybara-sea/moongazer/compare/v0.1.0...v0.1.1
-[0.1.0]: https://github.com/Capybara-sea/moongazer/releases/tag/v0.1.0
+[unreleased]: https://github.com/Moongazer-Project/Moongazer/compare/v0.8.4...HEAD
+[0.8.4]: https://github.com/Moongazer-Project/Moongazer/compare/v0.8.3...v0.8.4
+[0.8.3]: https://github.com/Moongazer-Project/Moongazer/compare/v0.8.2...v0.8.3
+[0.8.2]: https://github.com/Moongazer-Project/Moongazer/compare/v0.8.1...v0.8.2
+[0.8.1]: https://github.com/Moongazer-Project/Moongazer/compare/v0.8.0...v0.8.1
+[0.8.0]: https://github.com/Moongazer-Project/Moongazer/compare/v0.7.1...v0.8.0
+[0.7.1]: https://github.com/Moongazer-Project/Moongazer/compare/v0.7.0...v0.7.1
+[0.7.0]: https://github.com/Moongazer-Project/Moongazer/compare/v0.6.9...v0.7.0
+[0.6.9]: https://github.com/Moongazer-Project/Moongazer/compare/v0.6.8...v0.6.9
+[0.6.8]: https://github.com/Moongazer-Project/Moongazer/compare/v0.6.7...v0.6.8
+[0.6.7]: https://github.com/Moongazer-Project/Moongazer/compare/v0.6.6...v0.6.7
+[0.6.6]: https://github.com/Moongazer-Project/Moongazer/compare/v0.6.5...v0.6.6
+[0.6.5]: https://github.com/Moongazer-Project/Moongazer/compare/v0.6.4...v0.6.5
+[0.6.4]: https://github.com/Moongazer-Project/Moongazer/compare/v0.6.3...v0.6.4
+[0.6.3]: https://github.com/Moongazer-Project/Moongazer/compare/v0.6.2...v0.6.3
+[0.6.2]: https://github.com/Moongazer-Project/Moongazer/compare/v0.6.1...v0.6.2
+[0.6.1]: https://github.com/Moongazer-Project/Moongazer/compare/v0.6.0...v0.6.1
+[0.6.0]: https://github.com/Moongazer-Project/Moongazer/compare/v0.5.7...v0.6.0
+[0.5.7]: https://github.com/Moongazer-Project/Moongazer/compare/v0.5.6...v0.5.7
+[0.5.6]: https://github.com/Moongazer-Project/Moongazer/compare/v0.5.5...v0.5.6
+[0.5.5]: https://github.com/Moongazer-Project/Moongazer/compare/v0.5.4...v0.5.5
+[0.5.4]: https://github.com/Moongazer-Project/Moongazer/compare/v0.5.3...v0.5.4
+[0.5.3]: https://github.com/Moongazer-Project/Moongazer/compare/v0.5.2...v0.5.3
+[0.5.2]: https://github.com/Moongazer-Project/Moongazer/compare/v0.5.1...v0.5.2
+[0.5.1]: https://github.com/Moongazer-Project/Moongazer/compare/v0.5.0...v0.5.1
+[0.5.0]: https://github.com/Moongazer-Project/Moongazer/compare/v0.4.8...v0.5.0
+[0.4.8]: https://github.com/Moongazer-Project/Moongazer/compare/v0.4.7...v0.4.8
+[0.4.7]: https://github.com/Moongazer-Project/Moongazer/compare/v0.4.6...v0.4.7
+[0.4.6]: https://github.com/Moongazer-Project/Moongazer/compare/v0.4.5...v0.4.6
+[0.4.5]: https://github.com/Moongazer-Project/Moongazer/compare/v0.4.4...v0.4.5
+[0.4.4]: https://github.com/Moongazer-Project/Moongazer/compare/v0.4.3...v0.4.4
+[0.4.3]: https://github.com/Moongazer-Project/Moongazer/compare/v0.4.2...v0.4.3
+[0.4.2]: https://github.com/Moongazer-Project/Moongazer/compare/v0.4.1...v0.4.2
+[0.4.1]: https://github.com/Moongazer-Project/Moongazer/compare/v0.4.0...v0.4.1
+[0.4.0]: https://github.com/Moongazer-Project/Moongazer/compare/v0.3.5...v0.4.0
+[0.3.5]: https://github.com/Moongazer-Project/Moongazer/compare/v0.3.4...v0.3.5
+[0.3.4]: https://github.com/Moongazer-Project/Moongazer/compare/v0.3.3...v0.3.4
+[0.3.3]: https://github.com/Moongazer-Project/Moongazer/compare/v0.3.2...v0.3.3
+[0.3.2]: https://github.com/Moongazer-Project/Moongazer/compare/v0.3.1...v0.3.2
+[0.3.1]: https://github.com/Moongazer-Project/Moongazer/compare/v0.3.0...v0.3.1
+[0.3.0]: https://github.com/Moongazer-Project/Moongazer/compare/v0.2.0...v0.3.0
+[0.2.0]: https://github.com/Moongazer-Project/Moongazer/compare/v0.1.1...v0.2.0
+[0.1.1]: https://github.com/Moongazer-Project/Moongazer/compare/v0.1.0...v0.1.1
+[0.1.0]: https://github.com/Moongazer-Project/Moongazer/releases/tag/v0.1.0

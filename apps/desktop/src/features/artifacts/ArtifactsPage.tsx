@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
+import { Button } from "@heroui/react"
+import { ListChecks } from "lucide-react"
 import { memo, useMemo } from "react"
 import { ClearFilters, EmptyState } from "@/components/EmptyState"
 import { EquipSelect } from "@/components/EquipSelect"
@@ -10,6 +12,7 @@ import { GlyphIcon } from "@/components/GlyphIcon"
 import { LabeledSelect } from "@/components/LabeledSelect"
 import { Notice } from "@/components/Notice"
 import { PageHeader } from "@/components/PageHeader"
+import { PieceMenu } from "@/components/PieceMenu"
 import { ShownCount } from "@/components/ShownCount"
 import { SnapshotLine } from "@/components/SnapshotLine"
 import { SLOT_ICONS, SLOTS } from "@/domain/good"
@@ -17,17 +20,20 @@ import { lookup } from "@/domain/names"
 import { useEmptyBody } from "@/features/overview/emptyBody"
 import { lang, text } from "@/i18n"
 import { formatNumber } from "@/lib/format"
+import { WINDOWS } from "@/lib/platform"
 import { useBatches } from "@/lib/useBatches"
 import { useAccountStore, useCurrentAccount } from "@/stores/accountStore"
 import { type ArtifactSort, useArtifactListStore } from "@/stores/artifactListStore"
+import { useIngameStore } from "@/stores/ingameStore"
 import { useSnapshotStore } from "@/stores/snapshotStore"
 import { ArtifactCard } from "./ArtifactCard"
 import { type ArtifactRow, artifactRows, setOptions, visibleArtifacts } from "./order"
+import { Pickable, PickBar } from "./PickBar"
 
 const t = text.artifacts
 /** Cards shown again (the same row after a new snapshot or filter) are not drawn again. */
-const Card = memo(ArtifactCard)
-const SORTS: readonly ArtifactSort[] = ["level", "substats"]
+const Card = memo(MenuCard)
+const SORTS: readonly ArtifactSort[] = ["level", "substats", "acquired"]
 
 /**
  * The artifact cards: header, slot filter, set filter, the equipped toggles
@@ -56,7 +62,12 @@ export function ArtifactsPage() {
       {entry?.status === "failed" && (
         <Notice tone="err" title={text.snapshot.loadFailed} detail={entry.message} />
       )}
-      {rows && (rows.length === 0 ? <EmptyState>{t.empty}</EmptyState> : <Artifacts rows={rows} />)}
+      {rows &&
+        (rows.length === 0 ? (
+          <EmptyState>{t.empty}</EmptyState>
+        ) : (
+          <Artifacts rows={rows} uid={snapshot?.uid ?? null} />
+        ))}
     </div>
   )
 }
@@ -67,7 +78,8 @@ function subtitle(rows: readonly ArtifactRow[]) {
 }
 
 /** The toolbar and the cards, drawn in batches as the page scrolls. */
-function Artifacts({ rows }: { rows: readonly ArtifactRow[] }) {
+function Artifacts({ rows, uid }: { rows: readonly ArtifactRow[]; uid: number | null }) {
+  const picking = useIngameStore(s => s.picking)
   const token = useAccountStore(s => s.shownAccount)
   const chosen = useAccountStore(s => s.shownSelected)
   const slot = useArtifactListStore(s => s.slot)
@@ -129,9 +141,16 @@ function Artifacts({ rows }: { rows: readonly ArtifactRow[] }) {
               if (picked) setSort(picked)
             }}
           />
+          {WINDOWS && !picking && (
+            <Button variant="outline" onPress={() => useIngameStore.getState().setPicking(true)}>
+              <ListChecks aria-hidden className="size-4" />
+              {text.ingame.picker.pick}
+            </Button>
+          )}
           <ShownCount shown={shown.length} total={rows.length} format={t.shown} />
         </div>
       </div>
+      {picking && <PickBar rows={rows} shown={shown} uid={uid} />}
       {shown.length === 0 ? (
         equip === "free" && slot === null && set === null ? (
           <EmptyState>{t.allEquipped}</EmptyState>
@@ -145,13 +164,21 @@ function Artifacts({ rows }: { rows: readonly ArtifactRow[] }) {
           aria-label={t.list}
           className="grid grid-cols-[repeat(auto-fill,minmax(270px,1fr))] gap-3"
         >
-          {visible.map(row => (
-            <Card key={row.id} row={row} />
-          ))}
+          {visible.map(row =>
+            picking ? <Pickable key={row.id} row={row} /> : <Card key={row.id} row={row} />,
+          )}
         </section>
       )}
       {more && <div ref={sentinel} aria-hidden className="h-px" />}
     </>
+  )
+}
+
+function MenuCard({ row }: { row: ArtifactRow }) {
+  return (
+    <PieceMenu artifact={row.artifact} className="grid">
+      <ArtifactCard row={row} />
+    </PieceMenu>
   )
 }
 
