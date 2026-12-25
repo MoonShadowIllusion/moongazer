@@ -453,6 +453,28 @@ export async function openGuideSearch(site: GuideSite, keyword: string) {
   await call("open_guide_search", { site, keyword })
 }
 
+export type MapSite = "miyoushe" | "hoyolab"
+
+/** The map's client-area rectangle in logical pixels. */
+export type MapBounds = { x: number; y: number; width: number; height: number }
+
+/** Shows the official Teyvat Interactive Map in the app; its addresses are fixed on the Rust side. */
+export async function openTeyvatMap(site: MapSite, bounds: MapBounds) {
+  await call("open_teyvat_map", { site, bounds })
+}
+
+export async function resizeTeyvatMap(bounds: MapBounds) {
+  await call("resize_teyvat_map", { bounds })
+}
+
+export async function setTeyvatMapVisible(visible: boolean) {
+  await call("set_teyvat_map_visible", { visible })
+}
+
+export async function closeTeyvatMap() {
+  await call("close_teyvat_map")
+}
+
 export async function openSpincrystalMap(markerId: number) {
   await call("open_spincrystal_map", { markerId })
 }

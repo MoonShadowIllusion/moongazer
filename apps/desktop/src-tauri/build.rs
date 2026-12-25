@@ -11,6 +11,7 @@ fn main() {
     println!("cargo::rustc-check-cfg=cfg(capture_pack)");
     upstream_source();
     capture_pack();
+    map_overlay();
     // The exe's own imports load from System32 only, not from the folder it
     // sits in: it also runs elevated, as auto sync's capture mode. Dynamic
     // loads are covered at run time (`win::capture`). The linker flag is
@@ -19,6 +20,87 @@ fn main() {
         println!("cargo:rustc-link-arg-bin=moongazer=/DEPENDENTLOADFLAG:0x800");
     }
     tauri_build::build();
+}
+
+/// Bundles the live-map overlay the way its upstream build does: vendored
+/// Preact and htm first, then the module files in one scope, with the
+/// stylesheet in its template placeholder. The source files stay readable;
+/// the generated bundle only lives in OUT_DIR and is embedded in the exe.
+fn map_overlay() {
+    const MODULES: [&str; 15] = [
+        "01-bootstrap.js",
+        "10-defaults.js",
+        "20-runtime-state.js",
+        "30-map-calibration-state.js",
+        "40-map-coordinate-config.js",
+        "50-protocol.js",
+        "60-live-state.js",
+        "65-calibration-editing.js",
+        "70-overlay-chrome.js",
+        "75-ui-components.js",
+        "80-map-integration.js",
+        "85-follow-locate.js",
+        "90-popup-render.js",
+        "95-live-transport.js",
+        "98-leaflet-hook.js",
+    ];
+    const VENDOR: [&str; 3] = ["preact.umd.js", "hooks.umd.js", "htm.umd.js"];
+    const PLACEHOLDER: &str = "__INLINE_OVERLAY_CSS__";
+    let dir = Path::new("map-overlay");
+    println!("cargo:rerun-if-changed={}", dir.display());
+    let css = std::fs::read_to_string(dir.join("overlay.css"))
+        .expect("the map overlay has a stylesheet")
+        .replace("\r\n", "\n");
+    assert!(
+        !css.contains('`') && !css.contains('\\') && !css.contains("${"),
+        "overlay.css cannot be embedded in a template string"
+    );
+
+    let mut script = String::new();
+    for file in VENDOR {
+        let path = dir.join("vendor").join(file);
+        println!("cargo:rerun-if-changed={}", path.display());
+        let source = std::fs::read_to_string(&path).expect("vendored overlay script exists");
+        script.push_str(source.replace("\r\n", "\n").trim_matches('\n'));
+        script.push_str("\n\n");
+    }
+    script.push_str("(function () {\n");
+    for file in MODULES {
+        let path = dir.join(file);
+        println!("cargo:rerun-if-changed={}", path.display());
+        let source = std::fs::read_to_string(&path)
+            .expect("map overlay module exists")
+            .replace("\r\n", "\n");
+        let source = source.trim_matches('\n');
+        if file == "70-overlay-chrome.js" {
+            assert_eq!(
+                source.matches(PLACEHOLDER).count(),
+                1,
+                "70-overlay-chrome.js has one stylesheet placeholder"
+            );
+            script.push_str(&source.replace(PLACEHOLDER, &css));
+        } else {
+            assert!(
+                !source.contains(PLACEHOLDER),
+                "{file} cannot contain the stylesheet placeholder"
+            );
+            script.push_str(source);
+        }
+        script.push_str("\n\n");
+    }
+    script.push_str("})();\n");
+
+    let out = std::path::PathBuf::from(
+        std::env::var("OUT_DIR").expect("Cargo sets OUT_DIR for build scripts"),
+    );
+    std::fs::write(out.join("map-overlay.js"), script).expect("OUT_DIR is writable");
+
+    // A developer build without generated game data still compiles. The
+    // injected page then shows IDs until the names table is available.
+    let names = dir.join("entity-names.json");
+    println!("cargo:rerun-if-changed={}", names.display());
+    let names = std::fs::read_to_string(names).unwrap_or_else(|_| "{}".into());
+    std::fs::write(out.join("map-entity-names.json"), names).expect("OUT_DIR is writable");
 }
 
 /// Passes on which upstream source the capture module is linked against: the

@@ -10,16 +10,26 @@ import {
   Info,
   LayoutDashboard,
   Library,
+  Map as MapIcon,
   Settings,
   Shirt,
   Sparkles,
   Sword,
   Users,
 } from "lucide-react"
-import { Activity, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react"
+import {
+  Activity,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react"
 import { RollReset } from "@/components/RollingNumber"
 import { Tag } from "@/components/Tag"
 import { GameLaunchButton } from "@/features/launcher/GameLaunchButton"
+import { TeyvatMapPane } from "@/features/map/TeyvatMapPane"
 import { MessageCenter } from "@/features/messages/MessageCenter"
 import { SyncShade } from "@/features/sync/SyncCard"
 import { StaleDot } from "@/features/wishes/StaleWishes"
@@ -31,7 +41,7 @@ import { WINDOWS } from "@/lib/platform"
 import { navigate, type PageKey, usePage } from "@/lib/route"
 import { useAccountStore } from "@/stores/accountStore"
 import { useUpdateStore } from "@/stores/updateStore"
-import { PAGES } from "./route"
+import { MENU, type MenuItem, OBSERVATORY_SITE, PAGES } from "./route"
 import { SidePanel } from "./SidePanel"
 
 const NAV_ICONS = {
@@ -45,6 +55,7 @@ const NAV_ICONS = {
   wishes: Sparkles,
   planner: ClipboardList,
   gear: Shirt,
+  observatory: MapIcon,
   settings: Settings,
   about: Info,
 } as const
@@ -58,7 +69,7 @@ const LEAVE_MS = 420
 type Props = { pages: Record<PageKey, ReactNode> }
 
 function pageIndex(page: PageKey) {
-  return PAGES.findIndex(p => p.key === page)
+  return MENU.findIndex(p => p.key === page)
 }
 
 /**
@@ -86,6 +97,11 @@ export function AppShell({ pages }: Props) {
   const [entered, setEntered] = useState({ page, up: true })
   const [leaving, setLeaving] = useState<PageKey | null>(null)
   const [front, setFront] = useState(page)
+  // The page the map was opened from. Going to another page closes it, and
+  // coming back later does not reopen it.
+  const [mapPage, setMapPage] = useState<PageKey | null>(null)
+  const mapOpen = mapPage === page
+  const closeMap = useCallback(() => setMapPage(null), [])
   if (entered.page !== page) {
     setEntered({ page, up: index > pageIndex(entered.page) })
     setLeaving(motionAllowed() ? entered.page : null)
@@ -98,6 +114,18 @@ export function AppShell({ pages }: Props) {
     const timer = setTimeout(() => setLeaving(null), LEAVE_MS)
     return () => clearTimeout(timer)
   }, [leaving])
+  useEffect(() => {
+    setMapPage(open => (open === page ? open : null))
+  }, [page])
+
+  function select(item: MenuItem) {
+    if (item.key === "observatory") {
+      setMapPage(page)
+      return
+    }
+    setMapPage(null)
+    navigate(item.key)
+  }
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -108,7 +136,7 @@ export function AppShell({ pages }: Props) {
           aria-label={text.nav.label}
           className="glass flex w-44 flex-none flex-col overflow-y-auto border-border border-r bg-surface px-2 py-3 [--glass-shadow:none]"
         >
-          <SideMenu page={page} />
+          <SideMenu active={mapOpen ? "observatory" : page} onSelect={select} />
           <span className="min-h-4 flex-1" />
           <SidePanel />
           {WINDOWS && <GameLaunchButton />}
@@ -128,15 +156,17 @@ export function AppShell({ pages }: Props) {
                   key={p.key}
                   data-page={p.key}
                   data-leaving={p.key === leaving || undefined}
-                  hidden={p.key !== page && p.key !== leaving}
-                  inert={p.key === leaving}
+                  hidden={mapOpen || (p.key !== page && p.key !== leaving)}
+                  inert={mapOpen || p.key === leaving}
                   className={cn(
                     "h-full min-h-0 overflow-auto [scrollbar-gutter:stable]",
                     p.key === leaving ? "absolute inset-0" : "relative",
                     p.key === front ? "z-2" : "z-1",
                   )}
                 >
-                  <Activity mode={p.key === page || p.key === leaving ? "visible" : "hidden"}>
+                  <Activity
+                    mode={!mapOpen && (p.key === page || p.key === leaving) ? "visible" : "hidden"}
+                  >
                     {pages[p.key]}
                   </Activity>
                 </section>
@@ -144,28 +174,35 @@ export function AppShell({ pages }: Props) {
             )}
           </RollReset>
           <SyncShade />
+          {mapOpen && <TeyvatMapPane site={OBSERVATORY_SITE} onClose={closeMap} />}
         </main>
       </div>
     </div>
   )
 }
 
-/** The menu items, with one highlight that slides to the current page. */
-function SideMenu({ page }: { page: PageKey }) {
-  const items = useRef(new Map<PageKey, HTMLButtonElement>())
+/** The menu items, with one highlight that slides to the current page or map. */
+function SideMenu({
+  active,
+  onSelect,
+}: {
+  active: MenuItem["key"]
+  onSelect: (item: MenuItem) => void
+}) {
+  const items = useRef(new Map<MenuItem["key"], HTMLButtonElement>())
   // Measured, since group labels and dividers make the rows uneven. Before
   // paint, so the highlight never shows at the old place. Offsets are from
   // this menu's own box.
   const [highlight, setHighlight] = useState<{ top: number; height: number } | null>(null)
   useLayoutEffect(() => {
-    const item = items.current.get(page)
+    const item = items.current.get(active)
     if (!item) return
     const measure = () => setHighlight({ top: item.offsetTop, height: item.offsetHeight })
     measure()
     const observer = new ResizeObserver(measure)
     observer.observe(item)
     return () => observer.disconnect()
-  }, [page])
+  }, [active])
 
   return (
     <div className="relative flex flex-col gap-0.5">
@@ -176,12 +213,12 @@ function SideMenu({ page }: { page: PageKey }) {
           style={{ height: highlight.height, translate: `0 ${highlight.top}px` }}
         />
       )}
-      {PAGES.map((p, i) => {
-        const active = p.key === page
+      {MENU.map((p, i) => {
+        const current = p.key === active
         const Icon = NAV_ICONS[p.key]
         return (
           <div key={p.key} className="contents">
-            {p.group && p.group !== PAGES[i - 1]?.group && (
+            {p.group && p.group !== MENU[i - 1]?.group && (
               <span className="px-3 pt-3 pb-1 text-[11px] text-muted tracking-[0.08em]">
                 {p.group}
               </span>
@@ -193,11 +230,11 @@ function SideMenu({ page }: { page: PageKey }) {
                 else items.current.delete(p.key)
               }}
               type="button"
-              onClick={() => navigate(p.key)}
-              aria-current={active ? "page" : undefined}
+              onClick={() => onSelect(p)}
+              aria-current={current ? "page" : undefined}
               className={cn(
                 "relative flex h-7 cursor-pointer items-center gap-2 whitespace-nowrap rounded-[6px] px-3 text-left text-sm transition-colors motion-reduce:transition-none [@media(min-height:650px)]:h-8 [@media(min-height:740px)]:h-9",
-                active
+                current
                   ? "font-normal text-foreground"
                   : "text-muted hover:bg-default/60 hover:text-foreground",
               )}

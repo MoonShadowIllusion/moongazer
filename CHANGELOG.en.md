@@ -10,6 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- A new Tools group in the sidebar shows the official Teyvat Interactive Map inside the app.
+- With auto sync on, the map shows your live position and nearby chests, ores, and other entities, with display and calibration settings.
+- The Characters map filter separates players and teammates so either can be shown or hidden; teammates appear as differently colored arrows labeled with their player nickname in corner brackets followed by their character name.
 - The Inventory page shows each item's recent trend, and pinned items stay docked at the bottom of the window.
 - Quest prerequisites on the Quests page now show the friendship level needed.
 - New Optimizer page (beta) under Progression: it picks the highest-scoring artifacts for all your characters, and shows which artifacts are worth leveling and what each is worth to each character. Builds and stat weights can be customized.
@@ -38,6 +41,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Fixed the player arrow on the map sometimes stopping in place.
+- Fixed Compatible capture reading only one direction behind an accelerator's process mode, which stopped the player arrow from moving on the map.
 - Fixed the claimable Primogems column of Furnishing Sets overlapping the expand arrow in English.
 - Fixed the Furnishing Archive showing nothing when filtered by both "Sold by Tubby" and "Blueprint not learned": "Sold by Tubby" now also covers furnishings whose blueprint Tubby sells.
 - Lists and bars in the share image no longer split into columns, and one too long shows only the latest, saying so.

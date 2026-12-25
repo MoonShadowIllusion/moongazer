@@ -7,7 +7,7 @@
   },
   "files": {
     "ignoreUnknown": true,
-    "includes": ["**", "!assets/logo"]
+    "includes": ["**", "!assets/logo", "!apps/desktop/src-tauri/map-overlay"]
   },
   "formatter": {
     "enabled": true,

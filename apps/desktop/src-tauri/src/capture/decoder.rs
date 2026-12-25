@@ -332,6 +332,7 @@ impl Decoder {
             SnifferEvent::SessionReset => {
                 self.replacement.connection_reset();
                 self.stall = Stall::default();
+                super::map_live::live().reset();
                 fed.connection = true;
                 fed.reset = true;
                 return;
@@ -395,7 +396,14 @@ impl Decoder {
                     self.causes.keep(false);
                     fed.new_login = true;
                 }
-                DataVerdict::Hold => return,
+                DataVerdict::Hold => {
+                    // A pending login still sends the map's packets. Deliver
+                    // them now; the login data may only arrive a batch later.
+                    if key == KeyState::Session {
+                        super::map_live::live().on_commands(&commands, at_ms);
+                    }
+                    return;
+                }
             }
             // After the replacement: the login's UID is the new data's.
             decode::adopt_login_uid(&mut self.player_data, &verdict, report);
@@ -460,6 +468,13 @@ impl Decoder {
                 applied.push((id, causes::COLLECTIONS));
             }
             self.causes.note(at_ms, &commands, &applied, &withheld);
+        }
+        if key == KeyState::Session {
+            // The login's UID usually arrives with account data, so read it
+            // only after this batch was applied; the token response's uid is
+            // the fallback while account data holds none.
+            super::map_live::live().set_uid(self.uid().or(report.login_uid), at_ms);
+            super::map_live::live().on_commands(&commands, at_ms);
         }
         // The book's notifies are nothing upstream reads (see anecdotes.rs).
         if key == KeyState::Session

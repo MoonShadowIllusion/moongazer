@@ -46,6 +46,7 @@ pub mod link;
 #[cfg(target_os = "linux")]
 #[path = "capture/link_unix.rs"]
 mod link;
+pub(crate) mod map_live;
 #[cfg(windows)]
 pub mod npcap;
 #[cfg(target_os = "linux")]

@@ -1,0 +1,561 @@
+/* SPDX-License-Identifier: MIT */
+/* Copyright (c) 2026 Capybara_sea */
+/* Modified from userscripts/src/overlay.css of genshin-sniffer at commit 37feb14. */
+.gi-live-hud {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  z-index: 900;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.86);
+  color: #e2e8f0;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+  font: 12px/1.4 "Microsoft YaHei", system-ui, sans-serif;
+  pointer-events: auto;
+  white-space: nowrap;
+  user-select: none;
+  box-sizing: border-box;
+}
+.gi-live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: 0 0 auto;
+  box-shadow: 0 0 6px currentColor;
+}
+.gi-live-connection {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: default;
+}
+.gi-live-connection-info {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 10px);
+  transform: translateX(-50%);
+  z-index: 970;
+  width: max-content;
+  min-width: 190px;
+  max-width: min(340px, calc(100vw - 32px));
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.96);
+  color: #e2e8f0;
+  border: 1px solid rgba(148, 163, 184, 0.4);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+  font: 12px/1.5 "Microsoft YaHei", system-ui, sans-serif;
+  pointer-events: auto;
+  cursor: default;
+  user-select: text;
+  white-space: normal;
+  text-align: left;
+}
+.gi-live-connection-info::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 10px;
+}
+.gi-live-connection-info-title {
+  display: block;
+  margin-bottom: 4px;
+  color: #f8fafc;
+  font-size: 13px;
+  font-weight: 600;
+}
+.gi-live-connection-info-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.gi-live-connection-info-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.gi-live-connection-info-key {
+  color: #94a3b8;
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+.gi-live-connection-info-val {
+  color: #e2e8f0;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.gi-live-hud > button,
+.gi-live-api-control > button {
+  pointer-events: auto;
+  cursor: pointer;
+  border-radius: 999px;
+  padding: 2px 10px;
+  font: inherit;
+}
+.gi-live-btn-locate {
+  border: 1px solid rgba(56, 189, 248, 0.5);
+  background: rgba(14, 165, 233, 0.18);
+  color: #e0f2fe;
+}
+.gi-live-map-rotating { cursor: grab; }
+.gi-live-map-rotating.leaflet-dragging { cursor: grabbing; }
+.gi-live-map-rotator {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  overflow: visible;
+  pointer-events: auto;
+  will-change: transform;
+}
+.gi-live-btn-calibrate {
+  border: 1px solid rgba(245, 158, 11, 0.55);
+  background: rgba(245, 158, 11, 0.16);
+  color: #fef3c7;
+}
+.gi-live-btn-calibrate.active { background: rgba(245, 158, 11, 0.35); }
+.gi-live-btn-api {
+  border: 1px solid rgba(34, 197, 94, 0.55);
+  background: rgba(34, 197, 94, 0.16);
+  color: #dcfce7;
+}
+.gi-live-btn-api.active { background: rgba(34, 197, 94, 0.35); }
+.gi-live-api-control {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  z-index: 950;
+  pointer-events: auto;
+}
+.gi-live-filters {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  z-index: 950;
+  pointer-events: auto;
+}
+.gi-live-follow {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  z-index: 950;
+  pointer-events: auto;
+}
+.gi-live-filter-toggle,
+.gi-live-follow-toggle {
+  pointer-events: auto;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid rgba(148, 163, 184, 0.55);
+  background: rgba(148, 163, 184, 0.16);
+  color: #e2e8f0;
+  border-radius: 999px;
+  padding: 2px 10px;
+  font: inherit;
+}
+.gi-live-follow-toggle {
+  border-color: rgba(167, 139, 250, 0.55);
+  background: rgba(139, 92, 246, 0.16);
+  color: #ede9fe;
+}
+.gi-live-follow-toggle.active {
+  border-color: rgba(196, 181, 253, 0.9);
+  background: rgba(139, 92, 246, 0.42);
+}
+.gi-live-follow-toggle.pending {
+  border-style: dashed;
+  opacity: 0.78;
+}
+.gi-live-filter-arrow { font-size: 9px; color: #94a3b8; }
+.gi-live-follow-arrow { font-size: 9px; color: #c4b5fd; }
+.gi-live-filter-popover,
+.gi-live-follow-popover {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 10px);
+  z-index: 950;
+  width: 252px;
+  max-width: calc(100vw - 32px);
+  max-height: min(360px, calc(100vh - 120px));
+  overflow: auto;
+  box-sizing: border-box;
+  padding: 9px 11px;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.96);
+  color: #e2e8f0;
+  border: 1px solid rgba(148, 163, 184, 0.4);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  font: 11px/1.35 "Microsoft YaHei", system-ui, sans-serif;
+  pointer-events: auto;
+  user-select: none;
+  white-space: normal;
+  text-align: left;
+}
+.gi-live-filter-header,
+.gi-live-follow-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+}
+.gi-live-filter-title,
+.gi-live-follow-title { color: #cbd5e1; font-weight: 600; }
+.gi-live-filter-close,
+.gi-live-follow-close {
+  margin-left: auto;
+  border: 0;
+  background: transparent;
+  color: #94a3b8;
+  cursor: pointer;
+  font: 14px/1 sans-serif;
+  padding: 0 2px;
+}
+.gi-live-follow-options {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.gi-live-follow-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.gi-live-filter-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 10px;
+  align-items: center;
+}
+.gi-live-filter-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+.gi-live-filter-item label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+.gi-live-filter-trigger {
+  width: 15px;
+  height: 15px;
+  border: 1px solid rgba(148, 163, 184, 0.5);
+  border-radius: 3px;
+  background: rgba(30, 41, 59, 0.8);
+  color: #94a3b8;
+  cursor: pointer;
+  padding: 0;
+  font: 10px/13px sans-serif;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+  box-sizing: border-box;
+}
+.gi-live-filter-trigger.active {
+  color: #e2e8f0;
+  border-color: rgba(226, 232, 240, 0.75);
+}
+.gi-live-checkbox {
+  margin: 0;
+  cursor: pointer;
+  width: 13px;
+  height: 13px;
+  flex: 0 0 auto;
+  appearance: auto;
+  -webkit-appearance: checkbox;
+  accent-color: #38bdf8;
+  display: inline-block;
+}
+.gi-live-swatch {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: 0 0 auto;
+}
+.gi-live-submenu {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(148, 163, 184, 0.25);
+  max-height: 180px;
+  overflow: auto;
+}
+.gi-live-submenu-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+}
+.gi-live-submenu-title { color: #cbd5e1; font-weight: 600; flex: 0 0 auto; }
+.gi-live-submenu-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  margin-left: auto;
+  flex: 0 0 auto;
+}
+.gi-live-submenu-list { display: flex; flex-wrap: wrap; gap: 6px 12px; }
+.gi-live-submenu-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.gi-live-submenu-empty { color: #94a3b8; }
+.gi-live-calibration {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  z-index: 960;
+  width: 360px;
+  max-width: calc(100% - 24px);
+  max-height: calc(100% - 90px);
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.96);
+  color: #e2e8f0;
+  border: 1px solid rgba(148, 163, 184, 0.4);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+  font: 12px/1.45 "Microsoft YaHei", system-ui, sans-serif;
+  pointer-events: auto;
+  user-select: none;
+}
+.gi-live-cal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.gi-live-cal-heading { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.gi-live-cal-title { font-size: 13px; color: #f8fafc; }
+.gi-live-cal-target { color: #93c5fd; font-size: 11px; }
+.gi-live-cal-target.uncalibrated { color: #fbbf24; }
+.gi-live-cal-mapping { color: #cbd5e1; font-size: 11px; margin-bottom: 4px; }
+.gi-live-cal-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 7px 0;
+  border-top: 1px solid rgba(148, 163, 184, 0.18);
+}
+.gi-live-cal-row-head { display: flex; align-items: center; gap: 6px; }
+.gi-live-cal-label { color: #f8fafc; font-size: 12px; flex: 0 0 auto; }
+.gi-live-cal-map {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: #94a3b8;
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gi-live-cal-inputs { display: flex; align-items: center; gap: 6px; }
+.gi-live-cal-axis { color: #94a3b8; font-size: 11px; flex: 0 0 auto; }
+.gi-live-cal-input {
+  flex: 1 1 0;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 3px 5px;
+  border-radius: 4px;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  background: rgba(2, 6, 23, 0.55);
+  color: #e2e8f0;
+  font: 11px/1.3 "Microsoft YaHei", system-ui, sans-serif;
+}
+.gi-live-cal-btn {
+  pointer-events: auto;
+  cursor: pointer;
+  border: 1px solid rgba(148, 163, 184, 0.4);
+  background: rgba(51, 65, 85, 0.65);
+  color: #e2e8f0;
+  border-radius: 4px;
+  font: 11px/1.2 "Microsoft YaHei", system-ui, sans-serif;
+  padding: 3px 7px;
+  flex: 0 0 auto;
+}
+.gi-live-cal-btn.accent {
+  border-color: rgba(56, 189, 248, 0.55);
+  background: rgba(14, 165, 233, 0.2);
+}
+.gi-live-cal-status { min-height: 16px; margin-top: 4px; font-size: 11px; word-break: break-all; }
+.gi-live-cal-footer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  flex-wrap: wrap;
+}
+.gi-live-api-settings {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 10px);
+  transform: translateX(-50%);
+  z-index: 950;
+  width: 340px;
+  max-width: calc(100vw - 32px);
+  max-height: min(460px, calc(100vh - 120px));
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.96);
+  color: #e2e8f0;
+  border: 1px solid rgba(148, 163, 184, 0.4);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  font: 12px/1.45 "Microsoft YaHei", system-ui, sans-serif;
+  pointer-events: auto;
+  user-select: none;
+  white-space: normal;
+  text-align: left;
+}
+.gi-live-api-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.gi-live-api-title { font-size: 13px; color: #f8fafc; }
+.gi-live-api-close { padding: 1px 5px; }
+.gi-live-api-options {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-bottom: 8px;
+}
+.gi-live-api-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  color: #e2e8f0;
+  font-size: 12px;
+  cursor: pointer;
+}
+.gi-live-api-form { display: flex; flex-direction: column; gap: 8px; }
+.gi-live-api-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 96px;
+  gap: 8px;
+}
+.gi-live-api-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  color: #cbd5e1;
+  font-size: 11px;
+}
+.gi-live-api-input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 4px 6px;
+  border-radius: 4px;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  background: rgba(2, 6, 23, 0.55);
+  color: #e2e8f0;
+  font: 12px/1.3 "Microsoft YaHei", system-ui, sans-serif;
+  user-select: text;
+}
+.gi-live-api-current { color: #94a3b8; font-size: 11px; word-break: break-all; }
+.gi-live-api-error { color: #fca5a5; font-size: 11px; word-break: break-all; }
+.gi-live-api-message { color: #86efac; font-size: 11px; }
+.gi-live-api-footer { display: flex; align-items: center; justify-content: flex-end; gap: 6px; flex-wrap: wrap; }
+.gi-live-popup {
+  position: absolute;
+  z-index: 950;
+  max-width: 280px;
+  min-width: 170px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.95);
+  color: #e2e8f0;
+  border: 1px solid rgba(148, 163, 184, 0.4);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+  font: 12px/1.5 "Microsoft YaHei", system-ui, sans-serif;
+  pointer-events: auto;
+  user-select: text;
+}
+.gi-live-popup-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+.gi-live-popup-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 13px;
+  color: #f8fafc;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gi-live-popup-actions { display: flex; align-items: center; gap: 4px; flex: 0 0 auto; }
+.gi-live-popup-copy {
+  pointer-events: auto;
+  cursor: pointer;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  background: rgba(51, 65, 85, 0.7);
+  border-radius: 4px;
+  font: 11px/1.2 "Microsoft YaHei", system-ui, sans-serif;
+  padding: 2px 6px;
+  flex: 0 0 auto;
+}
+.gi-live-popup-close {
+  pointer-events: auto;
+  cursor: pointer;
+  border: none;
+  background: transparent;
+  color: #94a3b8;
+  font: 16px/1 monospace;
+  padding: 0 2px;
+  flex: 0 0 auto;
+}
+.gi-live-popup-body { display: flex; flex-direction: column; gap: 2px; }
+.gi-live-popup-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.gi-live-popup-key { color: #94a3b8; flex: 0 0 auto; }
+.gi-live-popup-val { color: #e2e8f0; text-align: right; word-break: break-all; }
+.gi-live-popup-divider {
+  flex: 0 0 auto;
+  height: 1px;
+  margin: 4px 0;
+  background: rgba(148, 163, 184, 0.35);
+}

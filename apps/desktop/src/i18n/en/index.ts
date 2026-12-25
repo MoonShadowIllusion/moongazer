@@ -102,8 +102,11 @@ export const en: Text = {
     growGroup: "Progression",
     planner: "Planner",
     gear: "Optimizer",
+    mapGroup: "Tools",
+    observatory: "Interactive Map",
     settings: "Settings",
     about: "About",
+    mapFailed: "Could not show the map",
   },
   theme: {
     light: "Light",

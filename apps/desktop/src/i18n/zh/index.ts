@@ -84,8 +84,11 @@ export const zh = {
     growGroup: "养成",
     planner: "规划",
     gear: "配装",
+    mapGroup: "工具",
+    observatory: "观测枢",
     settings: "设置",
     about: "关于",
+    mapFailed: "无法显示地图",
   },
   theme: {
     light: "明亮模式",

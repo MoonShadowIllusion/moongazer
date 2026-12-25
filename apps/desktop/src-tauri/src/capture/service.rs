@@ -788,6 +788,7 @@ impl Supervisor {
         let id = self.next_run;
         self.next_run += 1;
         let clocks = Arc::new(Clocks::default());
+        super::map_live::live().reset();
         let decoder = self.spawn_decoder(id, Decoder::new(pack), clocks.clone());
         let last_frame = Arc::new(AtomicU64::new(0));
         let frame_count = Arc::new(AtomicU64::new(0));
@@ -930,6 +931,8 @@ impl Supervisor {
             self.clear_login();
         }
         self.wishes.new_login();
+        super::map_live::live().set_active(false);
+        super::map_live::live().reset();
         // Dropping the input ends the decoding thread.
         drop(run.decoder);
         let exited = run.link.close(EXIT_WAIT);

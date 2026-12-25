@@ -22,9 +22,19 @@ mod unix_backend;
 use std::fmt::{Debug, Display};
 #[cfg(windows)]
 use std::sync::atomic::{AtomicBool, AtomicU64};
+#[cfg(windows)]
+use std::sync::{Arc, mpsc};
+#[cfg(windows)]
+use std::thread::{self, JoinHandle};
+#[cfg(not(windows))]
 use std::time::Duration;
+#[cfg(windows)]
+use std::time::{Duration, Instant};
 
 use anyhow::Error;
+
+#[cfg(windows)]
+use dedupe::{DEDUPE_CAPACITY, DEDUPE_WINDOW, Deduper};
 
 #[cfg(windows)]
 pub use npcap_backend::{admin_only as npcap_admin_only, installed as npcap_installed};
@@ -169,14 +179,115 @@ pub trait CaptureBackend: Send {
     fn next_packet(&mut self, timeout: Duration) -> Result<Option<CapturedFrame>>;
 }
 
-/// `compatible` (Windows) captures through raw sockets in receive-all mode
-/// instead of pktmon's real-time stream, which drops merged packets; see
-/// [`MERGED_DATAGRAMS_SEEN`]. pktmon's ETW path is the fallback when no
-/// receive-all socket can be opened. Not upstream: `narrow` has the real-time
-/// stream capture on the network interfaces only, and `etw` has the
-/// compatible capture take the ETW path at once: on some PCs the raw sockets
-/// get almost none of the game's packets. `npcap` captures through Npcap,
-/// which the player installed, with no fallback: they picked it.
+#[cfg(windows)]
+const MERGED_POLL: Duration = Duration::from_millis(100);
+
+/// Runs several backends together and merges their frames, dropping copies
+/// more than one of them saw. Accelerator process-mode redirection can make
+/// raw sockets see only the server's direction and pktmon only the client's;
+/// together they carry both.
+#[cfg(windows)]
+struct MergedBackend {
+    rx: mpsc::Receiver<CapturedFrame>,
+    stop: Arc<AtomicBool>,
+    threads: Vec<JoinHandle<()>>,
+    dedupe: Deduper,
+}
+
+#[cfg(windows)]
+impl MergedBackend {
+    fn new(sources: Vec<Box<dyn CaptureBackend>>) -> Result<Self> {
+        let (tx, rx) = mpsc::channel();
+        let stop = Arc::new(AtomicBool::new(false));
+        let mut threads = Vec::with_capacity(sources.len());
+        for (index, mut source) in sources.into_iter().enumerate() {
+            let tx = tx.clone();
+            let thread_stop = stop.clone();
+            let spawned = thread::Builder::new()
+                .name(format!("moongazer-capture-{index}"))
+                .spawn(move || {
+                    while !thread_stop.load(std::sync::atomic::Ordering::Relaxed) {
+                        match source.next_packet(MERGED_POLL) {
+                            Ok(Some(frame)) => {
+                                if tx.send(frame).is_err() {
+                                    break;
+                                }
+                            }
+                            Ok(None) => {}
+                            Err(err) => {
+                                tracing::warn!("a merged capture source stopped: {err}");
+                                break;
+                            }
+                        }
+                    }
+                });
+            match spawned {
+                Ok(thread) => threads.push(thread),
+                Err(e) => {
+                    stop.store(true, std::sync::atomic::Ordering::Relaxed);
+                    drop(rx);
+                    for thread in threads {
+                        let _ = thread.join();
+                    }
+                    return Err(CaptureError::Capture {
+                        has_captured: false,
+                        error: anyhow::anyhow!("can't start a capture thread: {e}"),
+                    });
+                }
+            }
+        }
+        drop(tx);
+        Ok(Self {
+            rx,
+            stop,
+            threads,
+            dedupe: Deduper::new(DEDUPE_CAPACITY * 2, DEDUPE_WINDOW),
+        })
+    }
+}
+
+#[cfg(windows)]
+impl CaptureBackend for MergedBackend {
+    fn next_packet(&mut self, timeout: Duration) -> Result<Option<CapturedFrame>> {
+        let deadline = Instant::now() + timeout;
+        loop {
+            let remaining = deadline.saturating_duration_since(Instant::now());
+            let frame = match self.rx.recv_timeout(remaining) {
+                Ok(frame) => frame,
+                Err(mpsc::RecvTimeoutError::Timeout) => return Ok(None),
+                Err(mpsc::RecvTimeoutError::Disconnected) => {
+                    return Err(CaptureError::CaptureClosed);
+                }
+            };
+            if self.dedupe.is_duplicate(&frame.data, Instant::now()) {
+                DUPLICATES_DROPPED.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                continue;
+            }
+            return Ok(Some(frame));
+        }
+    }
+}
+
+#[cfg(windows)]
+impl Drop for MergedBackend {
+    fn drop(&mut self) {
+        self.stop.store(true, std::sync::atomic::Ordering::Relaxed);
+        for thread in self.threads.drain(..) {
+            let _ = thread.join();
+        }
+    }
+}
+
+/// `compatible` (Windows) runs raw sockets in receive-all mode together with
+/// pktmon's real-time stream, merging their frames and dropping copies both
+/// saw: accelerator process-mode redirection can leave raw sockets with only
+/// the server's direction and pktmon with only the client's. pktmon's ETW path
+/// is the fallback when no receive-all socket can be opened. Not upstream:
+/// `narrow` has the real-time stream capture on the network interfaces only,
+/// and `etw` has the compatible capture take the ETW path at once: on some PCs
+/// the raw sockets get almost none of the game's packets. `npcap` captures
+/// through Npcap, which the player installed, with no fallback: they picked
+/// it.
 #[cfg(windows)]
 pub fn create_capture(
     compatible: bool,
@@ -190,7 +301,25 @@ pub fn create_capture(
         Ok(Box::new(pktmon_backend::PktmonBackend::new(true, false)?))
     } else if compatible {
         match raw_backend::RawSocketBackend::new() {
-            Ok(backend) => Ok(Box::new(backend)),
+            Ok(raw) => {
+                let sources: Vec<Box<dyn CaptureBackend>> = match pktmon_backend::PktmonBackend::new(
+                    false, false,
+                ) {
+                    Ok(pktmon) => {
+                        tracing::info!(
+                            "compatible capture runs raw sockets and pktmon together; accelerator process mode can put each direction where only one of them sees it"
+                        );
+                        vec![Box::new(raw), Box::new(pktmon)]
+                    }
+                    Err(err) => {
+                        tracing::warn!(
+                            "pktmon unavailable alongside raw sockets, using raw sockets only: {err}"
+                        );
+                        vec![Box::new(raw)]
+                    }
+                };
+                Ok(Box::new(MergedBackend::new(sources)?))
+            }
             Err(e) => {
                 tracing::warn!("raw socket capture unavailable, using pktmon's ETW path: {e}");
                 Ok(Box::new(pktmon_backend::PktmonBackend::new(true, false)?))
@@ -292,5 +421,52 @@ mod tests {
         assert!(is_merged_datagram(&frame));
         frame[18..20].copy_from_slice(&1000u16.to_be_bytes());
         assert!(!is_merged_datagram(&frame));
+    }
+
+    #[cfg(windows)]
+    struct MockBackend {
+        frames: Vec<CapturedFrame>,
+    }
+
+    #[cfg(windows)]
+    impl CaptureBackend for MockBackend {
+        fn next_packet(&mut self, _timeout: Duration) -> Result<Option<CapturedFrame>> {
+            if self.frames.is_empty() {
+                return Err(CaptureError::CaptureClosed);
+            }
+            Ok(Some(self.frames.remove(0)))
+        }
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn merged_capture_keeps_each_datagram_once_across_sources() {
+        let client_to_server = ipv4_frame(PORT_RANGE.0, 200, 0);
+        let server_to_client = ipv4_frame(PORT_RANGE.1, 200, 0);
+        let mut merged = MergedBackend::new(vec![
+            Box::new(MockBackend {
+                frames: vec![CapturedFrame::plain(client_to_server.clone())],
+            }),
+            Box::new(MockBackend {
+                frames: vec![
+                    CapturedFrame::plain(client_to_server.clone()),
+                    CapturedFrame::plain(server_to_client.clone()),
+                ],
+            }),
+        ])
+        .unwrap();
+
+        let mut frames = Vec::new();
+        loop {
+            match merged.next_packet(Duration::from_millis(500)) {
+                Ok(Some(frame)) => frames.push(frame.data),
+                Ok(None) => continue,
+                Err(_) => break,
+            }
+        }
+        frames.sort();
+        let mut expected = vec![client_to_server, server_to_client];
+        expected.sort();
+        assert_eq!(frames, expected);
     }
 }

@@ -15,6 +15,7 @@ repository = "https://github.com/Capybara-sea/moongazer"
 publish = false
 
 [workspace.dependencies]
+prost = "0.14"
 account = { path = "crates/account" }
 anyhow = "1.0"
 base64 = "0.22"
@@ -38,8 +39,9 @@ sha2 = "0.11"
 socket2 = { version = "0.6", features = ["all"] }
 storage = { path = "crates/storage" }
 # Keep the Rust and JS halves of Tauri on the same minor version.
-# The tray icon keeps the app running with its window closed.
-tauri = { version = "~2.12", features = ["tray-icon"] }
+# The tray icon keeps the app running with its window closed. `unstable` adds
+# the child webview the official map needs to sit beside the app's pages.
+tauri = { version = "~2.12", features = ["tray-icon", "unstable"] }
 tauri-build = "~2.7"
 tauri-plugin-decorum = "~1.1"
 tauri-plugin-dialog = "~2.8"

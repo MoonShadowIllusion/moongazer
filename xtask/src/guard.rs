@@ -38,7 +38,11 @@ impl Mode {
 }
 
 const MAX_BYTES: usize = 512 * 1024;
-const LARGE_FILE_ALLOWLIST: &[&str] = &["Cargo.lock", "pnpm-lock.yaml"];
+const LARGE_FILE_ALLOWLIST: &[&str] = &[
+    "Cargo.lock",
+    "pnpm-lock.yaml",
+    "apps/desktop/src-tauri/map-overlay/entity-names.json",
+];
 /// Our own logo sources, the app icons generated from them, the README
 /// screenshots and the QQ group's QR code: the only places for images, and
 /// for binary files at all.
@@ -59,6 +63,7 @@ const CJK_ALLOWLIST: &[&str] = &[
     "apps/desktop/src/i18n/",
     "apps/desktop/src-tauri/src/text.rs",
     "apps/desktop/src-tauri/installer-hooks.nsh",
+    "apps/desktop/src-tauri/map-overlay/",
     "tools/datagen/src/manual.ts",
     "xtask/release-download.md",
 ];
