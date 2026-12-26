@@ -1,0 +1,19 @@
+// ==UserScript==
+// @name         Moongazer 实时地图助手
+// @version      __MOONGAZER_VERSION__
+// @description  在米游社 / HoYoLAB 原神互动地图上叠加 Moongazer 提供的实时玩家与实体
+// @icon         https://ys.mihoyo.com/main/favicon.ico
+// @match        https://act.hoyolab.com/ys/app/interactive-map*
+// @match        https://act.mihoyo.com/ys/app/interactive-map*
+// @run-at       document-start
+// @grant        GM_xmlhttpRequest
+// @grant        GM_setClipboard
+// @grant        unsafeWindow
+// @require      https://cdn.jsdelivr.net/npm/preact@10/dist/preact.umd.js
+// @require      https://cdn.jsdelivr.net/npm/preact@10/hooks/dist/hooks.umd.js
+// @require      https://cdn.jsdelivr.net/npm/htm@3/dist/htm.umd.js
+// @connect      127.0.0.1
+// @connect      localhost
+// @connect      *
+// ==/UserScript==
+

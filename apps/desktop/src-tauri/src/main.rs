@@ -168,7 +168,10 @@ fn main() {
             app.manage(
                 location.unwrap_or_else(|| data_location::DataLocation::fixed(data.clone())),
             );
-            app.manage(snapshots::Storage::open(data));
+            let storage = snapshots::Storage::open(data);
+            let bridge = teyvat_map::BridgeConfig::load(&storage);
+            app.manage(storage);
+            app.manage(teyvat_map::start_bridge(app.handle().clone(), bridge));
             #[cfg(windows)]
             app.manage(ingame::Running::default());
             #[cfg(windows)]
@@ -271,6 +274,11 @@ fn main() {
             snapshots::open_travelers_tales,
             teyvat_map::open_teyvat_map,
             teyvat_map::set_teyvat_map_always_on_top,
+            teyvat_map::get_teyvat_map_bridge,
+            teyvat_map::set_teyvat_map_bridge,
+            teyvat_map::export_teyvat_map_script,
+            teyvat_map::open_teyvat_map_page,
+            teyvat_map::install_teyvat_map_script,
             snapshots::open_arcana_exchange,
             planner::planner_data,
             planner::save_planner_data,

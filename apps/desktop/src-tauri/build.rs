@@ -27,6 +27,8 @@ fn main() {
 /// Preact and htm first, then the module files in one scope, with the
 /// stylesheet in its template placeholder. The source files stay readable;
 /// the generated bundle only lives in OUT_DIR and is embedded in the exe.
+/// A second copy with the Tampermonkey header and browser transport is for
+/// exporting the userscript.
 fn map_overlay() {
     const MODULES: [&str; 15] = [
         "01-bootstrap.js",
@@ -94,7 +96,27 @@ fn map_overlay() {
     let out = std::path::PathBuf::from(
         std::env::var("OUT_DIR").expect("Cargo sets OUT_DIR for build scripts"),
     );
-    std::fs::write(out.join("map-overlay.js"), script).expect("OUT_DIR is writable");
+    std::fs::write(out.join("map-overlay.js"), &script).expect("OUT_DIR is writable");
+
+    // The Tampermonkey userscript: the same overlay plus the browser transport.
+    const BROWSER_MODULE: &str = "99-browser-transport.js";
+    let browser_path = dir.join(BROWSER_MODULE);
+    println!("cargo:rerun-if-changed={}", browser_path.display());
+    let browser = std::fs::read_to_string(&browser_path)
+        .expect("the browser transport module exists")
+        .replace("\r\n", "\n");
+    let body = script
+        .strip_suffix("})();\n")
+        .expect("the overlay bundle closes its scope");
+    const HEADER: &str = "userscript-header.txt";
+    let header_path = dir.join(HEADER);
+    println!("cargo:rerun-if-changed={}", header_path.display());
+    let header = std::fs::read_to_string(&header_path)
+        .expect("the userscript header exists")
+        .replace("\r\n", "\n")
+        .replace("__MOONGAZER_VERSION__", env!("CARGO_PKG_VERSION"));
+    let userscript = format!("{header}{body}\n{}\n}})();\n", browser.trim_matches('\n'));
+    std::fs::write(out.join("map-userscript.js"), userscript).expect("OUT_DIR is writable");
 
     // A developer build without generated game data still compiles. The
     // injected page then shows IDs until the names table is available.

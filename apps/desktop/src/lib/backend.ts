@@ -465,6 +465,42 @@ export async function setTeyvatMapAlwaysOnTop(pinned: boolean) {
   await call("set_teyvat_map_always_on_top", { pinned })
 }
 
+export type TeyvatMapBridge = { host: string; port: number }
+
+function readBridge(value: unknown): TeyvatMapBridge {
+  if (isRecord(value) && typeof value.host === "string" && isNumber(value.port)) {
+    return { host: value.host, port: value.port }
+  }
+  throw protocolError("map bridge")
+}
+
+/** The local WebSocket address the exported Tampermonkey script connects to. */
+export async function getTeyvatMapBridge(): Promise<TeyvatMapBridge> {
+  return readBridge(await call("get_teyvat_map_bridge"))
+}
+
+/** Changes the local WebSocket address immediately and saves it. */
+export async function setTeyvatMapBridge(host: string, port: number): Promise<TeyvatMapBridge> {
+  return readBridge(await call("set_teyvat_map_bridge", { host, port }))
+}
+
+/** Saves the Tampermonkey userscript where the user picks: its path, or null when they cancel. */
+export async function exportTeyvatMapScript(): Promise<string | null> {
+  const value = await call("export_teyvat_map_script")
+  if (isNullableString(value)) return value
+  throw protocolError("map userscript export")
+}
+
+/** Opens the local userscript through Tampermonkey's installation page. */
+export async function installTeyvatMapScript() {
+  await call("install_teyvat_map_script")
+}
+
+/** Opens the official Teyvat Interactive Map in the browser. */
+export async function openTeyvatMapPage() {
+  await call("open_teyvat_map_page")
+}
+
 export async function openSpincrystalMap(markerId: number) {
   await call("open_spincrystal_map", { markerId })
 }

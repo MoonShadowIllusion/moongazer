@@ -20,6 +20,7 @@ account = { path = "crates/account" }
 anyhow = "1.0"
 base64 = "0.22"
 flate2 = { version = "1.1", default-features = false, features = ["zlib-rs"] }
+futures-util = "0.3"
 log = { version = "0.4.35", features = ["max_level_info", "release_max_level_info"] }
 # The packet monitor bindings Teyvat.me Capture captures with, from the same
 # repository and tag as its decoding crates (see those). Without `tokio`:
@@ -59,6 +60,7 @@ teyvatme-game-data = { git = "https://github.com/tawan475/teyvat.me-capture", ta
 teyvatme-protocol = { git = "https://github.com/tawan475/teyvat.me-capture", tag = "v1.18.13", default-features = false }
 # Only for the channel type teyvatme-core's decoder sends its events on.
 tokio = { version = "1.47", default-features = false, features = ["sync"] }
+tokio-tungstenite = { version = "0.30", default-features = false, features = ["handshake"] }
 toml_edit = "0.25"
 # Account data reaches trace and debug logs in upstream crates, so nothing
 # above info is compiled in. Every crate that links them must also depend on
