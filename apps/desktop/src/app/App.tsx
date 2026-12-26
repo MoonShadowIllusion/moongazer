@@ -16,6 +16,7 @@ import { ElevationResume } from "@/features/ingame/ElevationResume"
 import { EquipDialog } from "@/features/ingame/EquipDialog"
 import { IngameDialog } from "@/features/ingame/IngameDialog"
 import { LauncherEvents } from "@/features/launcher/LauncherEvents"
+import { TeyvatMapPane } from "@/features/map/TeyvatMapPane"
 import { MaterialsPage } from "@/features/materials/MaterialsPage"
 import { BackgroundEvents } from "@/features/messages/BackgroundEvents"
 import { OverviewPage } from "@/features/overview/OverviewPage"
@@ -51,6 +52,7 @@ export function App() {
           wishes: <WishesPage key={numbers} />,
           planner: <PlannerPage key={numbers} />,
           gear: <GearPage key={numbers} />,
+          observatory: <TeyvatMapPane />,
           settings: <SettingsPage />,
           about: <AboutPage />,
         }}

@@ -13,6 +13,8 @@ pub struct Text {
     pub tray_open: &'static str,
     pub tray_quit: &'static str,
     pub sync: Sync,
+    /// The title of the official map's window.
+    pub observatory: &'static str,
     pub pick_data_dir: &'static str,
     pub move_data_failed: &'static str,
     pub move_data_under_way: &'static str,
@@ -55,6 +57,7 @@ const ZH: Text = Text {
         connected_short: "已连接",
         interrupted_short: "连接中断",
     },
+    observatory: "观测枢",
     pick_data_dir: "选择数据位置",
     move_data_failed: "更改数据位置失败，本次仍使用原位置。\n\n错误信息：",
     move_data_under_way: "望月正在更改数据位置，请等完成后再打开。",
@@ -92,6 +95,7 @@ const EN: Text = Text {
         connected_short: "Connected",
         interrupted_short: "Connection lost",
     },
+    observatory: "Interactive Map",
     pick_data_dir: "Choose data location",
     move_data_failed: "Could not change the data location; the current location is used \
         for now.\n\nError:",

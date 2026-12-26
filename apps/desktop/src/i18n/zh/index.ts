@@ -113,6 +113,12 @@ export const zh = {
     about: "关于",
     mapFailed: "无法显示地图",
   },
+  observatory: {
+    hint: "官方提瓦特大地图在独立窗口中打开；开启置顶后，窗口会始终显示在最前方。",
+    open: "打开地图窗口",
+    alwaysOnTop: "窗口置顶",
+    alwaysOnTopHint: "让地图窗口保持在游戏和其他窗口上方。",
+  },
   theme: {
     light: "明亮模式",
     dark: "暗黑模式",

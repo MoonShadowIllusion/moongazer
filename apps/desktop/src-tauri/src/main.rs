@@ -156,7 +156,6 @@ fn main() {
         .manage(update::restart_env(tauri::Env::default()))
         .manage(mode)
         .manage(update::Pending::default())
-        .manage(teyvat_map::TeyvatMap::default())
         .manage(icons::Icons::new().unwrap_or_else(|err| fatal(&err.to_string())))
         .register_asynchronous_uri_scheme_protocol(icons::SCHEME, icons::protocol)
         .manage(notices::Notices::new().unwrap_or_else(|err| fatal(&err.to_string())))
@@ -271,9 +270,7 @@ fn main() {
             public_data::open_character_guide,
             snapshots::open_travelers_tales,
             teyvat_map::open_teyvat_map,
-            teyvat_map::resize_teyvat_map,
-            teyvat_map::set_teyvat_map_visible,
-            teyvat_map::close_teyvat_map,
+            teyvat_map::set_teyvat_map_always_on_top,
             snapshots::open_arcana_exchange,
             planner::planner_data,
             planner::save_planner_data,

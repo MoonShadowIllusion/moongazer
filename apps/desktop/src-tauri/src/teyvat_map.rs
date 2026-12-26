@@ -1,21 +1,17 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-//! The official Teyvat Interactive Map in a webview beside the app's pages.
+//! The official Teyvat Interactive Map in its own window.
 
+use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{Arc, Mutex, MutexGuard};
 use std::thread;
 use std::time::Duration;
 
 use serde::Serialize;
 use tauri::webview::PageLoadEvent;
-use tauri::{
-    AppHandle, LogicalPosition, LogicalSize, Manager, Position, Rect, Size, State, Webview,
-    WebviewBuilder, WebviewUrl, Wry,
-};
+use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 
-const MAIN_WINDOW: &str = "main";
 const MAP_LABEL: &str = "teyvat-map";
 const OVERLAY_SCRIPT: &str = include_str!(concat!(env!("OUT_DIR"), "/map-overlay.js"));
 const OVERLAY_NAMES: &str = include_str!(concat!(env!("OUT_DIR"), "/map-entity-names.json"));
@@ -36,45 +32,9 @@ pub enum MapSite {
     Hoyolab,
 }
 
-/// The placeholder's rectangle in logical pixels, from the main page's top
-/// left corner. Tauri scales it for the window's display.
-#[derive(Debug, Clone, Copy, serde::Deserialize)]
-pub struct MapBounds {
-    x: f64,
-    y: f64,
-    width: f64,
-    height: f64,
-}
-
-impl MapBounds {
-    fn rect(self) -> Rect {
-        Rect {
-            position: Position::Logical(LogicalPosition::new(self.x, self.y)),
-            size: Size::Logical(LogicalSize::new(self.width, self.height)),
-        }
-    }
-}
-
-#[derive(Default)]
-pub struct TeyvatMap(Mutex<OpenMap>);
-
-#[derive(Default)]
-struct OpenMap {
-    webview: Option<Webview<Wry>>,
-    /// Set when the map closes so its delivery thread can stop.
-    stop: Option<Arc<AtomicBool>>,
-}
-
-impl TeyvatMap {
-    fn lock(&self) -> MutexGuard<'_, OpenMap> {
-        self.0.lock().unwrap_or_else(|e| e.into_inner())
-    }
-}
-
 #[derive(Debug, Serialize)]
 #[serde(tag = "kind", content = "message", rename_all = "camelCase")]
 pub enum MapError {
-    Window(String),
     Webview(String),
 }
 
@@ -98,7 +58,7 @@ fn capture_running(app: &AppHandle) -> bool {
         .is_some_and(|sync| !matches!(sync.status().phase, Phase::Off | Phase::Interrupted))
 }
 
-fn deliver(webview: &Webview<Wry>, message: &str) -> bool {
+fn deliver(webview: &WebviewWindow, message: &str) -> bool {
     webview
         .eval(format!(
             "window.__moongazerTeyvatDeliver && window.__moongazerTeyvatDeliver({message});"
@@ -106,7 +66,7 @@ fn deliver(webview: &Webview<Wry>, message: &str) -> bool {
         .is_ok()
 }
 
-fn deliver_names(webview: &Webview<Wry>) -> bool {
+fn deliver_names(webview: &WebviewWindow) -> bool {
     let message = format!("{{\"kind\":\"names\",\"names\":{OVERLAY_NAMES}}}");
     deliver(webview, &message)
 }
@@ -116,7 +76,7 @@ fn deliver_names(webview: &Webview<Wry>) -> bool {
 /// behind gets a fresh snapshot.
 fn push_live_map(
     app: &AppHandle,
-    webview: &Webview<Wry>,
+    webview: &WebviewWindow,
     page_loads: &AtomicU64,
     stop: &AtomicBool,
 ) {
@@ -181,95 +141,60 @@ fn push_live_map(
     }
 }
 
-/// Shows the map in `bounds`, or moves the open map there. Tauri requires an
-/// async command here: on Windows `add_child` waits for the main thread, which
-/// is the thread a synchronous command would be running on.
+/// Opens the map in its own window, or brings the open window to the front.
+/// Tauri requires an async command here: on Windows creating a window waits for
+/// the main thread, which is the thread a synchronous command would be running on.
 #[tauri::command]
-pub async fn open_teyvat_map(
-    app: AppHandle,
-    map: State<'_, TeyvatMap>,
-    site: MapSite,
-    bounds: MapBounds,
-) -> Result<(), MapError> {
-    let mut current = map.lock();
-    let rect = bounds.rect();
-    if let Some(webview) = current.webview.as_ref() {
-        webview.set_bounds(rect)?;
-        webview.set_focus()?;
+pub async fn open_teyvat_map(app: AppHandle, site: MapSite, pinned: bool) -> Result<(), MapError> {
+    if let Some(window) = app.get_webview_window(MAP_LABEL) {
+        let _ = window.unminimize();
+        let _ = window.show();
+        let _ = window.set_always_on_top(pinned);
+        let _ = window.set_focus();
         return Ok(());
     }
-    let window = app
-        .get_window(MAIN_WINDOW)
-        .ok_or_else(|| MapError::Window("the main window is missing".into()))?;
     let url = tauri::Url::parse(teyvat_map_url(site))
         .map_err(|err| MapError::Webview(err.to_string()))?;
     let page_loads = Arc::new(AtomicU64::new(0));
     let loads_for_page = page_loads.clone();
-    let builder = WebviewBuilder::new(MAP_LABEL, WebviewUrl::External(url))
+    let window = WebviewWindowBuilder::new(&app, MAP_LABEL, WebviewUrl::External(url))
+        .title(crate::text::text().observatory)
+        .inner_size(1100.0, 760.0)
+        .center()
+        .always_on_top(pinned)
         .focused(true)
         .initialization_script(OVERLAY_SCRIPT)
-        .on_page_load(move |_webview, payload| {
+        .on_page_load(move |_window, payload| {
             if payload.event() == PageLoadEvent::Finished {
                 loads_for_page.fetch_add(1, Ordering::Release);
             }
-        });
-    let webview = window.add_child(builder, rect.position, rect.size)?;
+        })
+        .build()?;
     let stop = Arc::new(AtomicBool::new(false));
+    let stop_on_destroyed = stop.clone();
+    window.on_window_event(move |event| {
+        if matches!(event, tauri::WindowEvent::Destroyed) {
+            stop_on_destroyed.store(true, Ordering::Relaxed);
+        }
+    });
     let thread_stop = stop.clone();
-    let thread_webview = webview.clone();
+    let thread_window = window.clone();
     let thread_app = app.clone();
     if let Err(err) = thread::Builder::new()
         .name("moongazer-map-live".into())
-        .spawn(move || push_live_map(&thread_app, &thread_webview, &page_loads, &thread_stop))
+        .spawn(move || push_live_map(&thread_app, &thread_window, &page_loads, &thread_stop))
     {
-        let _ = webview.close();
+        let _ = window.close();
         return Err(MapError::Webview(err.to_string()));
     }
-    current.webview = Some(webview);
-    current.stop = Some(stop);
     Ok(())
 }
 
-/// Follows the placeholder when the window or the pane changes size. A late
-/// resize after the map was closed is ignored.
+/// Keeps the map window above other windows, when it is open.
 #[tauri::command]
-pub async fn resize_teyvat_map(
-    map: State<'_, TeyvatMap>,
-    bounds: MapBounds,
-) -> Result<(), MapError> {
-    let current = map.lock();
-    let Some(webview) = current.webview.as_ref() else {
-        return Ok(());
-    };
-    webview.set_bounds(bounds.rect())?;
-    Ok(())
-}
-
-#[tauri::command]
-pub async fn set_teyvat_map_visible(
-    map: State<'_, TeyvatMap>,
-    visible: bool,
-) -> Result<(), MapError> {
-    let current = map.lock();
-    let Some(webview) = current.webview.as_ref() else {
-        return Ok(());
-    };
-    if visible {
-        webview.show()?;
-    } else {
-        webview.hide()?;
-    }
-    Ok(())
-}
-
-#[tauri::command]
-pub async fn close_teyvat_map(map: State<'_, TeyvatMap>) -> Result<(), MapError> {
-    let mut current = map.lock();
-    if let Some(stop) = current.stop.take() {
-        stop.store(true, Ordering::Relaxed);
-    }
-    if let Some(webview) = current.webview.take() {
-        webview.close()?;
+pub async fn set_teyvat_map_always_on_top(app: AppHandle, pinned: bool) -> Result<(), MapError> {
+    if let Some(window) = app.get_webview_window(MAP_LABEL) {
+        window.set_always_on_top(pinned)?;
     }
     Ok(())
 }

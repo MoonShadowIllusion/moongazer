@@ -1,42 +1,18 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-import { toast } from "@heroui/react"
-import { useEffect, useRef } from "react"
-import { text } from "@/i18n"
-import {
-  closeTeyvatMap,
-  type MapBounds,
-  type MapSite,
-  openTeyvatMap,
-  resizeTeyvatMap,
-  setTeyvatMapVisible,
-  toBackendError,
-} from "@/lib/backend"
-import { useCaptureStore } from "@/stores/captureStore"
+import { Button, toast } from "@heroui/react"
+import { useState } from "react"
+import { PageHeader } from "@/components/PageHeader"
+import { Panel } from "@/components/Panel"
+import { ROW_BUTTON } from "@/components/SettingRow"
+import { Switch } from "@/components/Switch"
+import { lang, text } from "@/i18n"
+import { openTeyvatMap, setTeyvatMapAlwaysOnTop, toBackendError } from "@/lib/backend"
+import { readStored, writeStored } from "@/lib/storage"
 
-type Props = {
-  site: MapSite
-  onClose: () => void
-}
-
-// The map is one native webview. Its calls take turns, so a resize or close
-// requested during startup runs after the webview exists.
-let queue: Promise<void> = Promise.resolve()
-
-function enqueue(task: () => Promise<void>): Promise<void> {
-  const next = queue.then(task, task)
-  queue = next.then(
-    () => undefined,
-    () => undefined, // A failed call must not stop the calls requested after it.
-  )
-  return next
-}
-
-function boundsOf(element: HTMLElement): MapBounds {
-  const { x, y, width, height } = element.getBoundingClientRect()
-  return { x, y, width, height }
-}
+const PIN_KEY = "moongazer:map:alwaysOnTop"
+const SITE = lang === "zh" ? "miyoushe" : "hoyolab"
 
 function reportError(error: unknown) {
   toast(text.nav.mapFailed, {
@@ -46,58 +22,44 @@ function reportError(error: unknown) {
   })
 }
 
+/** Opens the map in its own window, or brings the open window to the front. */
+function showMap(pinned: boolean) {
+  openTeyvatMap(SITE, pinned).catch(reportError)
+}
+
 /**
- * The official Teyvat Interactive Map fills the main area. Its placeholder
- * follows the pane, including resizes the native view does not see.
+ * The observatory page: the official Teyvat Interactive Map opens in its own
+ * window from here and stays open when this page is left.
  */
-export function TeyvatMapPane({ site, onClose }: Props) {
-  const holder = useRef<HTMLDivElement>(null)
-  const panelOpen = useCaptureStore(s => s.panelOpen)
+export function TeyvatMapPane() {
+  const [pinned, setPinned] = useState(() => readStored(PIN_KEY) === "on")
 
-  useEffect(() => {
-    const element = holder.current
-    if (!element) return
-    let disposed = false
-    let frame = 0
-
-    void enqueue(() => openTeyvatMap(site, boundsOf(element))).then(
-      () => undefined,
-      (error: unknown) => {
-        if (disposed) return
-        reportError(error)
-        onClose()
-      },
-    )
-
-    const observer = new ResizeObserver(() => {
-      cancelAnimationFrame(frame)
-      frame = requestAnimationFrame(() => {
-        frame = 0
-        if (disposed) return
-        void enqueue(() => resizeTeyvatMap(boundsOf(element))).catch((error: unknown) => {
-          if (disposed) return
-          reportError(error)
-          onClose()
-        })
-      })
-    })
-    observer.observe(element)
-
-    return () => {
-      disposed = true
-      observer.disconnect()
-      cancelAnimationFrame(frame)
-      void enqueue(closeTeyvatMap).catch(reportError)
-    }
-  }, [site, onClose])
-
-  useEffect(() => {
-    void enqueue(() => setTeyvatMapVisible(!panelOpen)).catch(reportError)
-  }, [panelOpen])
+  function toggle(next: boolean) {
+    setPinned(next)
+    writeStored(PIN_KEY, next ? "on" : "off")
+    setTeyvatMapAlwaysOnTop(next).catch(reportError)
+  }
 
   return (
-    // The native webview paints above the app's own layers, so hide it while
-    // the sidebar's account panel is open.
-    <div ref={holder} className="absolute inset-0 bg-surface" />
+    <div className="mx-auto flex max-w-[760px] flex-col gap-4 p-6">
+      <PageHeader
+        title={text.nav.observatory}
+        sub={text.observatory.hint}
+        slot={
+          <Button variant="outline" className={ROW_BUTTON} onPress={() => showMap(pinned)}>
+            {text.observatory.open}
+          </Button>
+        }
+      />
+      <Panel>
+        <div className="flex items-center justify-between gap-6">
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <span className="font-normal text-sm">{text.observatory.alwaysOnTop}</span>
+            <span className="text-[12px] text-muted">{text.observatory.alwaysOnTopHint}</span>
+          </div>
+          <Switch checked={pinned} label={text.observatory.alwaysOnTop} onChange={toggle} />
+        </div>
+      </Panel>
+    </div>
   )
 }

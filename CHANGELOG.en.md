@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- A new Tools group in the sidebar shows the official Teyvat Interactive Map inside the app.
+- A new Tools group in the sidebar opens the official Teyvat Interactive Map in its own window, which can stay on top.
 - With auto sync on, the map shows your live position and nearby chests, ores, and other entities, with display and calibration settings.
 - The Characters map filter separates players and teammates so either can be shown or hidden; teammates appear as differently colored arrows labeled with their player nickname in corner brackets followed by their character name.
 

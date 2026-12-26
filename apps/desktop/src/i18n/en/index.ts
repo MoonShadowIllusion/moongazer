@@ -131,6 +131,12 @@ export const en: Text = {
     about: "About",
     mapFailed: "Could not show the map",
   },
+  observatory: {
+    hint: "The official Teyvat Interactive Map opens in its own window; pin it to keep it above other windows.",
+    open: "Open map window",
+    alwaysOnTop: "Always on top",
+    alwaysOnTopHint: "Keep the map window above the game and other windows.",
+  },
   theme: {
     light: "Light",
     dark: "Dark",
